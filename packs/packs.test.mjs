@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseCv, sourceLines } from './cvsource.mjs';
-import { numbers, numberProblems, countedNounWarnings, bankEntries, placementProblems, checkTailored, bankTerms, postingBankTerms, cvRuleProblems, draftRuleProblems, headlineFromTitle, lockedIds, loadCvRules } from './check.mjs';
+import { numbers, numberProblems, countedNounWarnings, bankEntries, placementProblems, checkTailored, bankTerms, postingBankTerms, missingBankTerms, missingTermNotes, tailoredText, cvRuleProblems, draftRuleProblems, headlineFromTitle, lockedIds, loadCvRules } from './check.mjs';
 import { cvPayload, cvMarkdown, projectEntry, educationEntry, baseTailored } from './render.mjs';
 import { rankQueue, allowance, checkPackConfig } from './queue.mjs';
 import { parseProjectNotes, notesFor, mapMarkdown, addMissingSections, linesWithoutNotes, loadProjectNotes } from './projects.mjs';
@@ -433,6 +433,28 @@ test('placement: a [where]-limited bank term blocks outside its jobs or lines (D
   t.experience[0].bullets[0] = { text: 'Rolled out a migration kit, weighing tradeoffs.', source_ids: ['e1b2'] };
   t.experience[1].bullets[0].text = 'Customer-facing: cut a daily report from ~3 hours to under 30 minutes.';
   assert.deepEqual(placementProblems(entries, cv, lines, t), []);
+});
+
+test('placement: a [where] tag with a job and a line allows both (D133 fix)', () => {
+  const entries = bankEntries('## T\n- adoption — training users. [where: Beta Co, line "Rolled out a migration kit"]\n');
+  assert.deepEqual(entries[0].where, [{ kind: 'job', value: 'Beta Co' }, { kind: 'line', value: 'Rolled out a migration kit' }]);
+  const t = structuredClone(good);
+  t.experience[0].bullets[0] = { text: 'Rolled out a migration kit and drove adoption.', source_ids: ['e1b2'] };
+  assert.deepEqual(placementProblems(entries, cv, lines, t), []);
+});
+
+test('missing bank terms: found across the whole rendered CV, each with its bank line (D133)', () => {
+  const md = '## T\n- tradeoffs — the kit. [where: line "Rolled out a migration kit"]\n- hands-on, prototyping — built the agents.\n## Never\n- C-suite\n';
+  const t = structuredClone(good);
+  t.experience[0].bullets[0].text = 'Built hands-on dashboards.';
+  const text = tailoredText(cv, t);
+  assert.match(text, /Built hands-on dashboards\./);
+  assert.ok(text.includes(cv.projects[0]?.text ?? ''), 'projects come from cv.md');
+  assert.deepEqual(missingBankTerms(['hands-on', 'Tradeoffs'], text), ['Tradeoffs']);
+  assert.deepEqual(missingBankTerms(['dashboard'], text), [], 'a plural "s" counts');
+  const notes = missingTermNotes(md, ['Tradeoffs', 'synergy']);
+  assert.match(notes[0], /^- "Tradeoffs": tradeoffs — the kit\. \[where: line "Rolled out a migration kit"\]/);
+  assert.match(notes[1], /^- "synergy": no bank line found; leave it out/);
 });
 
 test('meaning check: every line you would send is paired with its source; a skipped line is never assumed fine (D106)', () => {
