@@ -13,7 +13,7 @@ import { fetchPosting } from '../extractor/ats.mjs';
 import { markdownSection } from '../extractor/extract.mjs';
 import { findCompany } from '../extractor/research.mjs';
 import { parseCv, sourceLines } from './cvsource.mjs';
-import { checkTailored, numberProblems, countedNounWarnings, bankEntries, placementProblems, wordCount, spellNumberNames, bankTerms, postingBankTerms, loadCvRules, lockedIds, cvRuleProblems, draftRuleProblems, headlineFromTitle } from './check.mjs';
+import { checkTailored, numberProblems, countedNounWarnings, bankEntries, placementProblems, wordCount, spellNumberNames, bankTerms, postingBankTerms, missingBankTerms, missingTermNotes, tailoredText, loadCvRules, lockedIds, cvRuleProblems, draftRuleProblems, headlineFromTitle } from './check.mjs';
 import { cvPayload, cvMarkdown, renderCv, runCo } from './render.mjs';
 import { usd, payText } from '../delivery/format.mjs';
 import { loadProjectNotes, mapMarkdown } from './projects.mjs';
@@ -194,7 +194,21 @@ export async function buildPack(p, { dataDir, store, wl, date, claude = runClaud
     input: `${banned}\n\n<cv_source>\n${cvLinesJson}\n</cv_source>\n\n<framing>\n${markdownSection(profile, 'Your Adaptive Framing')}\n</framing>\n\n${nameNotes}\n\n${bank}\n\n${targets}\n\n<tailoring_rules>\n${tailoringRules}\n</tailoring_rules>\n\n<locked>\n${locked}\n</locked>\n\n<posting>\n${jdText}\n</posting>`,
   });
   calls.push({ step: 'tailor', ...t.usage });
-  const tailored = t.data;
+  let tailored = t.data;
+  // Bank terms the posting uses but the tailoring left out (D133): one focused pass to place them where the
+  // bank says they're true. Its result replaces the first draft and goes through every check below; there is
+  // no going back to the first draft if it breaks a rule (the pack blocks, as any tailoring would).
+  const missing = missingBankTerms(targetTerms, tailoredText(cv, tailored));
+  if (missing.length) {
+    mkdirSync(file('checks'), { recursive: true });
+    writeFileSync(file('checks/tailor-first-draft.json'), JSON.stringify({ missing, tailored }, null, 1));
+    const r = await claude({
+      systemPrompt: load('place-terms-prompt.md'), schema: JSON.parse(load('tailor.schema.json')), model: PACK_MODEL,
+      input: `${banned}\n\n<cv_source>\n${cvLinesJson}\n</cv_source>\n\n${bank}\n\n<tailored_cv>\n${JSON.stringify(tailored, null, 1)}\n</tailored_cv>\n\n<missing_terms>\n${missingTermNotes(bankMd, missing).join('\n')}\n</missing_terms>\n\n<locked>\n${locked}\n</locked>\n\n<posting>\n${jdText}\n</posting>`,
+    });
+    calls.push({ step: 'place-terms', ...r.usage });
+    tailored = { ...r.data, archetype: tailored.archetype, keywords: tailored.keywords };
+  }
   writeFileSync(file('cv-changes.md'), `# What was tailored\n\n${tailored.changes.map((c) => `- ${c}`).join('\n')}\n`);
   // The project map (D90): which real project each line comes from, for your review.
   const map = mapMarkdown(role, cv, lines, tailored, loadProjectNotes(join(dataDir, 'cv-projects.md')));

@@ -5,11 +5,14 @@ All notable changes to this kit. Format based on [Keep a Changelog](https://keep
 ## [Unreleased]
 
 ### Added
+- Prep packs place the keyword-bank terms the tailoring left out (D133). When the posting uses an approved term the tailored CV doesn't, one focused AI pass works it in where the bank says it's true, reading naturally, without changing any fact (no singular-to-plural, no wider scope). It may leave a term out rather than force it. Its result goes through every existing check; a pass that breaks a rule blocks the pack, as any tailoring would. The first draft and the missing terms are saved in `checks/tailor-first-draft.json`. Costs one extra AI call (~$0.10–0.20) only when terms are missing. Live: Sierra went from 50% to 94% of its bank terms, Sola to 100%.
 - YC's Work at a Startup is now part of the weekly search discovery, without the kit ever opening YC's pages (their Terms of Use forbid robots) (D132). Google's result text names the role and company; a company that posts the role on an Ashby, Greenhouse or Lever board gets that board added to the scan. A role with no board we read becomes a lead: a 🔎 line in the morning text and a Notion row with Status "Lead" and no tier.
 - `market.sh link-url <nourl:… key> <link>`: gives a role graded from pasted text its real link, in the database and in Notion together. The Closure role now links to its Work at a Startup page.
 - The morning run refreshes the monthly market numbers and freezes a month 7 days after it ends (D131). Before, nothing ran `market.sh stats` on a schedule: November's stored numbers dated from 2026-11-03 and would never have frozen. The day a month freezes, the morning text says so with a 📊 line. No AI, no network, about 15 seconds.
 
 ### Fixed
+- A keyword-bank limit naming a job and a line (`[where: Slalom, line "Rolled out and own"]`) read the line part as a job, so the term was wrongly blocked on that line. It blocked a Sola pack.
+- The tailoring no longer writes counts the CV doesn't state ("Built two AI agents"): both prompts now say to name the things instead. The fact gate blocked these every time.
 - A Mac asleep with its lid closed no longer makes the morning run fail (D130). Step time limits and the 5-minute AI call limit count only time the Mac was awake. A step that runs out of time while the Mac slept is a temporary problem; the summary gets a 💤 line saying how long the Mac slept and to leave the lid open overnight. It becomes a real problem if it happens 5 days in a row.
 - Companies waiting for a Notion sync are saved before the sync starts, so a run stopped in the middle of one (the 2026-11-22 morning run) no longer drops them; the next run syncs them.
 

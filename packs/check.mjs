@@ -235,7 +235,7 @@ export function bankEntries(md) {
     if (never || !l.startsWith('- ')) continue;
     const terms = l.slice(2).split(/\s+—\s+/)[0].split(',').map((x) => x.trim()).filter(Boolean);
     const tag = l.match(/\[where:\s*([^\]]+)\]/i);
-    const where = tag ? [...tag[1].matchAll(/line\s+"([^"]+)"|([^,]+)/gi)].map((m) => (m[1] ? { kind: 'line', value: m[1].trim() } : m[2].trim().toLowerCase() === 'projects' ? { kind: 'projects', value: 'projects' } : { kind: 'job', value: m[2].trim() })).filter((w) => w.value) : null;
+    const where = tag ? [...tag[1].matchAll(/\s*(?:line\s+"([^"]+)"|([^,]+))/gi)].map((m) => (m[1] ? { kind: 'line', value: m[1].trim() } : m[2].trim().toLowerCase() === 'projects' ? { kind: 'projects', value: 'projects' } : { kind: 'job', value: m[2].trim() })).filter((w) => w.value) : null;
     out.push({ terms, where });
   }
   return out;
@@ -266,4 +266,31 @@ export function placementProblems(entries, cv, lines, tailored) {
     }
   }
   return problems;
+}
+
+// --- Placing missing bank terms (D133) -------------------------------------------------------------
+
+/** All the text a rendered CV shows from a tailoring: summary, job lines, skills, plus cv.md's projects and education. */
+export function tailoredText(cv, tailored) {
+  return [
+    tailored.summary ?? '',
+    ...tailored.experience.flatMap((e) => [e.context ?? cv.experience.find((j) => j.id === e.entry_id)?.context ?? '', ...e.bullets.map((b) => b.text)]),
+    ...(tailored.skills ?? []).flatMap((s) => [s.category, ...s.items]),
+    ...cv.projects.map((p) => p.text), ...cv.education.map((e) => e.text),
+  ].join('\n');
+}
+
+/** The posting's bank terms (as the posting writes them) that the tailored CV doesn't use: whole words, a plural "s" counts. */
+export function missingBankTerms(terms, text) {
+  return terms.filter((t) => !termRe(t).test(text));
+}
+
+/** For each missing term, its keyword-bank line: the experience that makes it true and any [where] limit. */
+export function missingTermNotes(md, missing) {
+  const lines = String(md).split('\n');
+  return missing.map((t) => {
+    const e = bankEntries(md).find((x) => x.terms.some((b) => termRe(b).test(t) || termRe(t).test(b)));
+    const line = e && lines.find((l) => l.startsWith('- ') && e.terms.every((b) => l.includes(b)));
+    return `- "${t}": ${line ? line.slice(2).trim() : 'no bank line found; leave it out'}`;
+  });
 }

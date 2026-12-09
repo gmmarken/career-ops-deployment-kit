@@ -71,7 +71,7 @@ Because the rules are code, they have tests (one or more per rule), and the accu
 
 `packs/build.mjs`, for one S role:
 1. Code reads `cv.md` into numbered lines, plus the posting and the company research.
-2. Claude (no tools) tailors the CV: it may only reword lines that exist, and must say which line each bullet came from. Code checks that, plus the locked lines, the line rules and that every number appears in the CV (D84, D98).
+2. Claude (no tools) tailors the CV: it may only reword lines that exist, and must say which line each bullet came from. Code checks that, plus the locked lines, the line rules and that every number appears in the CV (D84, D98). If the posting uses keyword-bank terms the CV left out, a second Claude pass works them in where the bank says they're true, and the same checks run on its result (D133).
 3. career-ops' fact gate checks the whole CV; career-ops renders the PDF.
 4. Claude (no tools) drafts the cover letter, interview prep and outreach. Code and the fact gate check them.
 5. A second Claude read (the meaning check, D106) compares each sentence the candidate would send with its source line: a new claim holds the pack back; a stronger claim is flagged.
