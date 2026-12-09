@@ -6,6 +6,8 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { buildQueries, boardsFromLinks } from '../extractor/serper.mjs';
+import { urlKey } from './store.mjs';
+import { leadFromResult, leadKey, findLeadBoard } from './yc-leads.mjs';
 
 export const SOURCE = 'serper';
 export const ROTATE_KEY = 'serper_rotation_next';
@@ -58,17 +60,52 @@ export function dueEvery(lastOkAt, everyDays, now = new Date()) {
 export const discoveryDue = dueEvery;
 
 /**
- * One discovery run. `search(q, page)` returns result links. A full first page (10 results)
- * that turned up a new board earns the next page, up to max_pages, while credits last.
+ * One discovery run. `search(q, page)` returns results ([{ link, title, snippet }], or bare links).
+ * A full first page (10 results) that turned up a new board or YC lead earns the next page,
+ * up to max_pages, while credits last.
  * An error that means every search would fail (bad key, no credits) stops the run.
  * A board not yet known is added only if `readable(board)` succeeds (one free read of the
  * board), so a dead or unreadable board doesn't fail every daily scan. It is listed instead,
  * and tried again next run.
+ * YC job pages in the results (D132) are never opened: each is checked against the company's
+ * likely Ashby/Greenhouse/Lever boards with `listJobs(board)` (the board's open postings). A
+ * board listing the role is added; otherwise the role is recorded as a lead to open by hand.
  * Returns { searches, credits, found, added: [{board, q}], unreadable: [{board, why}], capped, stopped, errors: [],
+ *   leads: [{ id, company, title, url }] (new, board-less), ycBoards: [{ board, company, title }] (YC roles found on a board),
  *   rotation: { total, done, nextTitle } }.
  */
-export async function runDiscovery(store, cfg, search, { pause = () => Promise.resolve(), readable = async () => {}, known = new Set() } = {}) {
-  const out = { searches: 0, credits: 0, found: 0, added: [], unreadable: [], capped: false, stopped: false, errors: [] };
+export async function runDiscovery(store, cfg, search, { pause = () => Promise.resolve(), readable = async () => {}, known = new Set(), listJobs = null } = {}) {
+  const out = { searches: 0, credits: 0, found: 0, added: [], unreadable: [], capped: false, stopped: false, errors: [], leads: [], ycBoards: [] };
+  const knownRoles = new Set(store.postings().map((p) => leadKey(p.company, p.title)));
+  const knownKeys = new Set(store.postings().map((p) => p.url_key));
+  const seenLeads = new Set();
+  // One YC result → a board added, a new lead, or nothing new. Returns true when something is new.
+  const handleYc = async (r, q) => {
+    let lead;
+    try { lead = leadFromResult(r); } catch (err) { out.errors.push(err.message); return false; }
+    if (!lead) return false;
+    const key = leadKey(lead.company, lead.title);
+    if (seenLeads.has(key)) return false;
+    seenLeads.add(key);
+    if (store.lead(key)) { store.seeLeadAgain(key); return false; }
+    const uKey = urlKey(lead.url);
+    if (knownRoles.has(key) || knownKeys.has(uKey)) return false; // already a posting (read from a board, or graded by hand)
+    if (!listJobs) throw new Error('runDiscovery: a YC result needs listJobs to check the company\'s job boards.');
+    let found;
+    try { found = await findLeadBoard(lead, listJobs); } catch (err) { out.errors.push(err.message); return false; } // tried again next run
+    const base = { lead_key: key, url: lead.url, url_key: uKey, source: 'yc', company: lead.company, title: lead.title, batch: lead.batch, snippet: lead.snippet, query: q };
+    if (found.board) {
+      if (!have.has(found.board) && store.addBoard(found.board, lead.company, SOURCE, q).added) { out.added.push({ board: found.board, q }); have.add(found.board); }
+      store.addLead({ ...base, board: found.board });
+      out.ycBoards.push({ board: found.board, company: lead.company, title: lead.title });
+      return true;
+    }
+    const note = found.boardsWithoutRole.length ? `A board named ${found.boardsWithoutRole.join(', ')} exists but doesn't list this role, so it wasn't added (it may be another company's).` : null;
+    store.company(lead.company);
+    const id = store.addLead({ ...base, board: null, note });
+    out.leads.push({ id, company: lead.company, title: lead.title, url: lead.url });
+    return true;
+  };
   const seen = new Set();
   const have = new Set([...known, ...store.boards().map((b) => b.board)]);
   const rotTotal = cfg.rotating_titles.length ? buildQueries({ titles: cfg.rotating_titles, places: cfg.places }).length : 0;
@@ -84,11 +121,11 @@ export async function runDiscovery(store, cfg, search, { pause = () => Promise.r
   for (const { q, rotating } of planQueries(cfg, from)) {
     for (let page = 1; page <= cfg.max_pages; page++) {
       if (out.credits >= cfg.max_credits_per_run) { out.capped = true; break; }
-      let links;
+      let results;
       try {
         await pause();
         out.credits++;
-        links = await search(q, page);
+        results = (await search(q, page)).map((r) => (typeof r === 'string' ? { link: r } : r));
       } catch (err) {
         out.errors.push(err.message);
         if ([400, 401, 403].includes(err.status)) return finish({ stopped: true });
@@ -98,6 +135,8 @@ export async function runDiscovery(store, cfg, search, { pause = () => Promise.r
       if (page === 1 && rotating) rotDone++;
       if (page === 1) out.searches++;
       let newHere = 0;
+      const links = results.map((r) => r.link);
+      for (const r of results) if (await handleYc(r, q)) newHere++;
       for (const board of boardsFromLinks(links)) {
         if (seen.has(board)) continue;
         seen.add(board); out.found++;

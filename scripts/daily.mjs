@@ -274,6 +274,7 @@ export function runFacts(outputs) {
   const unreachable = scan.match(/^Unreachable after a retry \(.*?\): (.+)$/m);
   const untitled = scan.match(/^New roles with no title, left out until they get one: (.+)$/m);
   const vcUnreachable = scan.match(/^VC job lists unreachable after a retry \(.*?\): (.+)$/m);
+  const ycLeads = scan.match(/^YC leads to open by hand \(.*?\): (.+)$/m);
   const weekly = /^weekly: sent /m.test(String(outputs['weekly-email'] ?? ''));
   const frozen = String(outputs.stats ?? '').match(/ Frozen now: (.+)\.$/m);
   const packs = String(outputs.packs ?? '');
@@ -296,6 +297,7 @@ export function runFacts(outputs) {
     unreachable: unreachable ? unreachable[1].split(' · ').map(dayItem) : [],
     vcUnreachable: vcUnreachable ? vcUnreachable[1].split(' · ').map(dayItem) : [],
     untitled: untitled ? untitled[1].split(' · ') : [],
+    ycLeads: ycLeads ? ycLeads[1].split(' · ') : [],
     weekly,
     frozen: frozen ? frozen[1].split(', ') : [],
     packsReady,
@@ -340,6 +342,8 @@ export function successSummary(date, outputs, quiet = {}, { midday = false } = {
     const shown = f.funded.names.slice(0, 3).join(', ');
     lines.push(`🆕 ${f.funded.count} newly funded NYC compan${f.funded.count === 1 ? 'y' : 'ies'}: ${shown}${f.funded.count > 3 ? `, +${f.funded.count - 3} more` : ''} (Company Radar)`);
   }
+  // D132: YC roles with no job board we read; never opened by the kit, so they're yours to open.
+  if (f.ycLeads.length) lines.push(`🔎 ${f.ycLeads.length} YC lead${f.ycLeads.length === 1 ? '' : 's'} to open by hand (Notion, Status "Lead"): ${f.ycLeads.slice(0, 3).join('; ')}${f.ycLeads.length > 3 ? `, +${f.ycLeads.length - 3} more` : ''}`);
   if (f.researchPaused) lines.push('⏳ Company research paused at the Claude usage limit; it continues next run');
   // D115: day 1 stays in the log; from day 2 a ⚠️ line, with the days in a row.
   const nf = f.notFound.filter((b) => b.days >= WARN_AFTER_DAYS);

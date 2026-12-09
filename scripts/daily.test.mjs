@@ -562,3 +562,10 @@ test('stats step (D131): runs only in the morning, and a non-zero exit is a fail
 });
 
 test('monthName', () => { assert.equal(monthName('2026-11'), 'November 2026'); assert.equal(monthName('2027-01'), 'January 2027'); });
+
+test('successSummary (D132): new YC leads get a 🔎 line, three named', () => {
+  const scan = `${SCAN_OUT}YC leads to open by hand (no job board we read): Closure — Founding Deployment Strategist · A — x · B — y · C — z\n`;
+  assert.equal(runFacts({ scan }).ycLeads.length, 4);
+  assert.match(successSummary('2026-11-03', { scan, 'tier-new': TIER_OUT }), /🔎 4 YC leads to open by hand \(Notion, Status "Lead"\): Closure — Founding Deployment Strategist; A — x; B — y, \+1 more/);
+  assert.doesNotMatch(successSummary('2026-11-03', { scan: SCAN_OUT, 'tier-new': TIER_OUT }), /YC lead/);
+});

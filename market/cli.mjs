@@ -16,6 +16,8 @@
 //   retier [--dry-run]           re-decide open tiered postings from their saved facts with the current rules (no AI)
 //   add-board <job or board link> [--company NAME]
 //                                add a company's job board by hand (e.g. for a company you Watch)
+//   link-url <posting key> <link>
+//                                give a role graded without a link (key nourl:…) its real link, here and in Notion (D132)
 //   unretire <board>             scan a board again that was retired after 3 "not found" runs in a row (D82)
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,8 +29,9 @@ import { fetchFeed, serperNews } from '../extractor/funding-news.mjs';
 import { checkRadarConfig, companyIndex, runFormD, runTechCrunch, runNewsSearch, runNycChecks, newsSearchDue, newsWindow, creditOutlook, creditLine, SERPER_CREDITS_KEY, fundedLine, researchOrder, refit, FORM_D_SOURCE, TECHCRUNCH_SOURCE, NEWS_SEARCH_SOURCE } from './radar.mjs';
 import { describeCalls } from '../scripts/pipeline.mjs';
 import { openStore, RETIRE_AFTER } from './store.mjs';
-import { recordTiered, rulesHash } from './record.mjs';
-import { syncAll, syncCarrying, pullCompanyEdits } from '../notion/sync.mjs';
+import { recordTiered, rulesHash, boardOf } from './record.mjs';
+import { leadLabel } from './yc-leads.mjs';
+import { syncAll, syncCarrying, pullCompanyEdits, rekeyPostingPage } from '../notion/sync.mjs';
 import { listBoard, boardFromUrl, fetchPosting } from '../extractor/ats.mjs';
 import { listGetroJobs, fetchJobPage, PAGE_DELAY_MS } from '../extractor/getro.mjs';
 import { listCompanyPages, fetchCompanyPage } from '../extractor/a16z.mjs';
@@ -438,19 +441,34 @@ async function readPortfolio(store, { name, url }) {
  */
 async function serperStep(store, cfg, { force = false } = {}) {
   const { due, nextInDays } = discoveryDue(store.lastOkScan(SERPER_SOURCE), cfg.every_days);
-  if (!due && !force) { console.log(`  · Search discovery (Serper): not due; next run in ${nextInDays} day(s)`); return []; }
+  if (!due && !force) {
+    console.log(`  · Search discovery (Serper): not due; next run in ${nextInDays} day(s)`);
+    const s = await syncCarrying(dataDir, 'leadIds', []); // YC leads a failed sync left behind (D119, D132)
+    return s.error ? [`Notion (YC leads; they go with the next run's sync): ${s.error}`] : [];
+  }
   const scanId = store.startScan(SERPER_SOURCE);
   try {
     const key = readSerperKey(dataDir);
     const known = new Set(knownBoards(store.postings(), store.boards()).boards.keys());
-    const r = await runDiscovery(store, cfg, (q, page) => serperSearch(key, q, page), { pause: () => sleep(300), readable: (b) => listBoard(b), known });
+    const r = await runDiscovery(store, cfg, (q, page) => serperSearch(key, q, page), { pause: () => sleep(300), readable: (b) => listBoard(b), listJobs: (b) => listBoard(b), known });
     store.finishScan(scanId, r.errors.length ? { status: 'error', found: r.found, error: r.errors.join(' | ') } : { status: 'ok', found: r.found });
     console.log(`  ✓ Search discovery (Serper): ${r.searches} searches, ${r.credits} credit(s); ${r.found} readable board(s) in results, ${r.added.length} new board(s) to scan${r.capped ? ` (stopped at the ${cfg.max_credits_per_run}-credit cap)` : ''}`);
     if (r.rotation.total) console.log(`    Rotating titles: ${r.rotation.done} of ${r.rotation.total} searches this run; next run starts with "${r.rotation.nextTitle}"`);
     if (r.added.length) console.log(`    New: ${r.added.map((a) => a.board).join(', ')}`);
     if (r.unreadable.length) console.log(`    Found but not readable, not added (tried again next run): ${r.unreadable.map((u) => u.board).join(', ')}`);
     if (r.stopped) console.log('    Stopped early: the remaining searches would fail the same way.');
-    return r.errors.map((e) => `Serper: ${e}`);
+    // YC roles (D132): on a board we read → scanned and graded as usual; otherwise a lead to open by hand.
+    if (r.ycBoards.length) console.log(`YC roles found on a job board we read (scanned and graded as usual): ${r.ycBoards.map((b) => `${b.company} — ${b.title} (${b.board})`).join(' · ')}`);
+    const problems = r.errors.map((e) => `Serper: ${e}`);
+    if (r.leads.length) {
+      console.log(`YC leads to open by hand (no job board we read): ${r.leads.map(leadLabel).join(' · ')}`);
+      const s = await syncCarrying(dataDir, 'leadIds', r.leads.map((l) => l.id));
+      if (s.error) problems.push(`Notion (YC leads; they go with the next run's sync): ${s.error}`);
+    } else {
+      const s = await syncCarrying(dataDir, 'leadIds', []); // leads a failed sync left behind (D119)
+      if (s.error) problems.push(`Notion (YC leads; they go with the next run's sync): ${s.error}`);
+    }
+    return problems;
   } catch (err) {
     store.finishScan(scanId, { status: 'error', error: err.message });
     return [`Serper: ${err.message}`];
@@ -702,6 +720,26 @@ function unretire() {
   } finally { store.close(); }
 }
 
+/**
+ * market.sh link-url <posting key> <link> (D132): a role graded from pasted text has the key
+ * nourl:<company>|<title>; give it its real link. The Notion row is updated in the same step,
+ * and the database change is undone if Notion fails, so the two never disagree.
+ */
+async function linkUrl() {
+  const [oldKey, link] = process.argv.slice(3);
+  if (!oldKey || !/^https:\/\//.test(link ?? '')) throw new Error('Usage: market.sh link-url <posting key, e.g. "nourl:acme|ops lead"> <https link>');
+  const store = openStore();
+  try {
+    store.db.exec('BEGIN');
+    try {
+      const r = store.relinkPosting(oldKey, link, boardOf({ url: link }));
+      await rekeyPostingPage(dataDir, r.oldKey, r.newKey, link);
+      store.db.exec('COMMIT');
+      console.log(`Posting #${r.id}: ${r.oldKey} → ${r.newKey} (board ${r.board}); Notion row updated.`);
+    } catch (err) { store.db.exec('ROLLBACK'); throw err; }
+  } finally { store.close(); }
+}
+
 function addBoard() {
   const link = process.argv[3];
   if (!link) throw new Error('Usage: market.sh add-board <job or board link> [--company NAME]');
@@ -727,10 +765,11 @@ try {
   else if (cmd === 'relabel') relabel();
   else if (cmd === 'retier') await retier();
   else if (cmd === 'add-board') addBoard();
+  else if (cmd === 'link-url') await linkUrl();
   else if (cmd === 'unretire') unretire();
   else if (cmd === 'discover') await discover();
   else if (cmd === 'radar') await radar();
-  else throw new Error('Usage: market.sh backfill | metrics [--from YYYY-MM --to YYYY-MM] | recall <file> | enrich [--limit N] | stats | scan [board ...] | relabel [--dry-run] | retier [--dry-run] | add-board <link> [--company NAME] | unretire <board> | discover [--dry-run] [--force] | radar --research N [--no-notion]');
+  else throw new Error('Usage: market.sh backfill | metrics [--from YYYY-MM --to YYYY-MM] | recall <file> | enrich [--limit N] | stats | scan [board ...] | relabel [--dry-run] | retier [--dry-run] | add-board <link> [--company NAME] | link-url <posting key> <link> | unretire <board> | discover [--dry-run] [--force] | radar --research N [--no-notion]');
 } catch (err) {
   console.error(`market: ${err.message}`);
   process.exit(1);
