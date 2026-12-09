@@ -7,7 +7,8 @@ import { JOBS_V7 } from '../packs/notion.mjs';
 const opts = (names, color = 'default') => ({ options: names.map((name) => ({ name, color: typeof color === 'function' ? color(name) : color })) });
 const tierColor = { S: 'purple', A: 'blue', B: 'green', C: 'gray', Excluded: 'red', 'Walk-away': 'brown' };
 
-export const STATUS_OPTIONS = ['To review', 'Interested', 'Applied', 'Interviewing', 'Offer', 'Passed', 'Closed'];
+// 'Lead' (D132): a YC role found through Google with no job board we read; not graded.
+export const STATUS_OPTIONS = ['Lead', 'To review', 'Interested', 'Applied', 'Interviewing', 'Offer', 'Passed', 'Closed'];
 export const COMPANY_STATUS = ['exceptional', 'strong', 'not_strong', 'unknown'];
 
 export const RADAR_TITLE = 'Company Radar';

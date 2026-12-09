@@ -5,6 +5,8 @@ All notable changes to this kit. Format based on [Keep a Changelog](https://keep
 ## [Unreleased]
 
 ### Added
+- YC's Work at a Startup is now part of the weekly search discovery, without the kit ever opening YC's pages (their Terms of Use forbid robots) (D132). Google's result text names the role and company; a company that posts the role on an Ashby, Greenhouse or Lever board gets that board added to the scan. A role with no board we read becomes a lead: a 🔎 line in the morning text and a Notion row with Status "Lead" and no tier.
+- `market.sh link-url <nourl:… key> <link>`: gives a role graded from pasted text its real link, in the database and in Notion together. The Closure role now links to its Work at a Startup page.
 - The morning run refreshes the monthly market numbers and freezes a month 7 days after it ends (D131). Before, nothing ran `market.sh stats` on a schedule: November's stored numbers dated from 2026-11-03 and would never have frozen. The day a month freezes, the morning text says so with a 📊 line. No AI, no network, about 15 seconds.
 
 ### Fixed

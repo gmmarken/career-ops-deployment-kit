@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { titleFamily, TITLE_CLASSIFIER_VERSION } from './classify.mjs';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 export const CLOSE_AFTER_MISSES = 2;
 
 const SCHEMA = `
@@ -161,6 +161,16 @@ CREATE TABLE IF NOT EXISTS prep_packs (
   queued_at TEXT NOT NULL, built_at TEXT, folder TEXT, detail TEXT, notion_status TEXT, notion_content_at TEXT
 );
 `;
+// v8 (D132): YC roles found through Google results. board = the readable board that lists the role
+// (it was added to the scan), or null for a lead to open by hand. url_key matches postings.url_key,
+// so a lead graded by hand later becomes the same Notion row.
+const SCHEMA_V8 = `
+CREATE TABLE IF NOT EXISTS leads (
+  id INTEGER PRIMARY KEY, lead_key TEXT NOT NULL UNIQUE, url TEXT NOT NULL, url_key TEXT NOT NULL, source TEXT NOT NULL,
+  company TEXT NOT NULL, title TEXT NOT NULL, batch TEXT, snippet TEXT, board TEXT, note TEXT, query TEXT,
+  first_seen TEXT NOT NULL, last_seen TEXT NOT NULL
+);
+`;
 /** Statuses that used a build slot (they count toward the daily and weekly caps, D85). */
 export const PACK_BUILT = ['ready', 'blocked'];
 
@@ -197,6 +207,7 @@ function migrate(db, from) {
     // New S roles are packed automatically from today; older ones only when you tick Make pack (D83).
     db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('packs_auto_since', ?)").run(new Date().toISOString());
   }
+  if (from < 8) db.exec(SCHEMA_V8);
   db.prepare("UPDATE meta SET value = ? WHERE key = 'schema_version'").run(String(SCHEMA_VERSION));
 }
 
@@ -553,6 +564,40 @@ class Store {
     return { added: Boolean(res.changes) };
   }
   boards() { return this.db.prepare('SELECT * FROM boards ORDER BY board').all(); }
+
+  // --- YC leads (D132) ---------------------------------------------------------------
+  /** The lead with this key (company + role), or null. */
+  lead(leadKey) { return this.db.prepare('SELECT * FROM leads WHERE lead_key = ?').get(leadKey) ?? null; }
+  leads() { return this.db.prepare('SELECT * FROM leads ORDER BY first_seen, id').all(); }
+  /** Seen again in a later search: bump last_seen only. */
+  seeLeadAgain(leadKey, at = new Date()) { this.db.prepare('UPDATE leads SET last_seen = MAX(last_seen, ?) WHERE lead_key = ?').run(day(at), leadKey); }
+  /** Record a new lead (board null = open by hand). Returns its id. */
+  addLead(l, at = new Date()) {
+    for (const k of ['lead_key', 'url', 'url_key', 'source', 'company', 'title']) if (!l[k]) throw new Error(`A lead needs ${k}.`);
+    const d = day(at);
+    return Number(this.db.prepare(`INSERT INTO leads (lead_key, url, url_key, source, company, title, batch, snippet, board, note, query, first_seen, last_seen)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(l.lead_key, l.url, l.url_key, l.source, l.company, l.title, l.batch ?? null, l.snippet ?? null,
+      l.board ?? null, l.note ?? null, l.query ?? null, d, d).lastInsertRowid);
+  }
+  /** Leads by id, with the company's id (companies are added for board-less leads so Notion can link them). */
+  leadsById(ids) {
+    if (!ids.length) return [];
+    return this.db.prepare(`SELECT * FROM leads WHERE id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).all(...ids);
+  }
+
+  /**
+   * Give a posting recorded without a link (key nourl:…) its real link (D132). Returns
+   * { id, oldKey, newKey, board }. Throws when the posting isn't there or the link is taken.
+   */
+  relinkPosting(oldKey, url, board) {
+    const row = this.db.prepare('SELECT id FROM postings WHERE url_key = ?').get(oldKey);
+    if (!row) throw new Error(`No posting with key ${oldKey}.`);
+    const newKey = urlKey(url);
+    const taken = this.db.prepare('SELECT id FROM postings WHERE url_key = ?').get(newKey);
+    if (taken && taken.id !== row.id) throw new Error(`${url} is already posting #${taken.id}; nothing changed.`);
+    this.db.prepare('UPDATE postings SET url = ?, url_key = ?, board = ? WHERE id = ?').run(url, newKey, board, row.id);
+    return { id: row.id, oldKey, newKey, board };
+  }
 
   // --- Boards that no longer exist (D82) -------------------------------------------
   /** Days (on this Mac's calendar) covered by the latest finished scans in a row that match `failed` (D115). */

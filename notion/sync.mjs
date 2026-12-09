@@ -62,6 +62,31 @@ export function postingProps(p, decision, companyPageId, { create }) {
   return props;
 }
 
+/**
+ * Job Postings properties for a YC lead (D132): no tier, Status "Lead". Written once, when the
+ * page is made; a lead graded later (same link) becomes that posting's row.
+ */
+export function leadProps(l, companyPageId) {
+  const why = [
+    `Lead from a Google search of YC's Work at a Startup${l.batch ? ` (YC ${l.batch})` : ''}. Not graded: the kit doesn't open YC's pages (their terms forbid robots).`,
+    'Open the link; to grade it, save the description and run scripts/tier.sh with it.',
+    l.note,
+    l.snippet ? `Google's snippet: ${l.snippet}` : null,
+  ].filter(Boolean).join('\n');
+  return {
+    Role: title(l.title),
+    Company: relation(companyPageId ? [companyPageId] : []),
+    Why: text(why.slice(0, 1900)),
+    Flags: multi(['Lead']),
+    Board: select('yc'),
+    URL: url(l.url),
+    Key: text(l.url_key),
+    'Date added': date(l.first_seen),
+    'Last seen': date(l.last_seen),
+    Status: select('Lead'), Favorite: check(false), Notes: text(''), 'Make pack': check(false),
+  };
+}
+
 /** How the kit first found a company: a Form D, the news, you (Notion / watchlist), or a job board it scanned. */
 export const foundVia = (entry) => entry?.found_via ?? (entry?.origin === 'you' || entry?.origin === 'watchlist' ? 'You' : 'Job board');
 
@@ -135,7 +160,7 @@ const ownedProps = (vals) => Object.fromEntries(Object.entries(vals).map(([k, v]
 const ownedRemoved = (props, owned) => Object.fromEntries(Object.entries(props).filter(([k]) => !owned.includes(k)));
 
 /** Push postings and their companies: all of them, or only `postingIds`. Returns counts. */
-export async function syncAll(dataDir, { log = console.log, postingIds = null, companyNames = null } = {}) {
+export async function syncAll(dataDir, { log = console.log, postingIds = null, companyNames = null, leadIds = null } = {}) {
   const cfg = loadNotionConfig(dataDir);
   const client = createClient(readToken(dataDir));
   const store = openStore();
@@ -147,10 +172,13 @@ export async function syncAll(dataDir, { log = console.log, postingIds = null, c
     const radarByKey = new Map(radarPages.map((pg) => [companyKey(readProp(pg.properties.Name)), pg]));
     const counts = companyCounts(store.postings());
     let cNew = 0, cUpd = 0, wlChanged = false;
-    const onlyPostings = postingIds ? store.postings().filter((p) => postingIds.includes(p.id)) : null;
+    const leads = leadIds ? store.leadsById(leadIds).filter((l) => !l.board) : null;
+    const onlyPostings = postingIds ? store.postings().filter((p) => postingIds.includes(p.id)) : leads ? [] : null;
     // companyNames: only these companies, and no postings (the Radar step, Phase 6).
     const wantNames = companyNames ? new Set(companyNames.map(companyKey)) : null;
-    const companies = onlyPostings ? store.companies().filter((c) => onlyPostings.some((p) => p.company_id === c.id))
+    const leadCompanies = new Set((leads ?? []).map((l) => companyKey(l.company)));
+    const companies = leads ? store.companies().filter((c) => leadCompanies.has(companyKey(c.name)))
+      : onlyPostings ? store.companies().filter((c) => onlyPostings.some((p) => p.company_id === c.id))
       : wantNames ? store.companies().filter((c) => wantNames.has(companyKey(c.name))) : store.companies();
     for (const c of companies) {
       const entry = findCompany(wl, c.name);
@@ -206,8 +234,19 @@ export async function syncAll(dataDir, { log = console.log, postingIds = null, c
         pNew++;
       }
     }
-    log(`Notion sync: companies ${cNew} new / ${cUpd} updated; postings ${pNew} new / ${pUpd} updated (${client.calls} Notion calls).`);
-    return { cNew, cUpd, pNew, pUpd };
+    // YC leads (D132): a row each, made once; a lead already graded (a posting with its link) has its own row.
+    let lNew = 0;
+    for (const l of leads ?? []) {
+      if (store.postingByKey(l.url_key)) continue;
+      const found = await client.queryAll(cfg.jobs_data_source_id, { filter: { property: 'Key', rich_text: { equals: l.url_key } } });
+      if (found.length) continue;
+      const entry = findCompany(wl, l.company);
+      const companyPage = radarByKey.get(companyKey(entry?.name ?? l.company))?.id ?? null;
+      await client.api('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: cfg.jobs_data_source_id }, properties: leadProps(l, companyPage) });
+      lNew++;
+    }
+    log(`Notion sync: companies ${cNew} new / ${cUpd} updated; postings ${pNew} new / ${pUpd} updated${leads ? `; YC leads ${lNew} new` : ''} (${client.calls} Notion calls).`);
+    return { cNew, cUpd, pNew, pUpd, lNew };
   } finally {
     store.close();
   }
@@ -317,7 +356,21 @@ export async function ensureRadarColumns(client, cfg) {
 }
 
 /** Where companies or graded roles wait when their Notion sync failed (D119). */
-export const CARRY_KEYS = { companyNames: 'notion_unsynced_companies', postingIds: 'notion_unsynced_postings' };
+export const CARRY_KEYS = { companyNames: 'notion_unsynced_companies', postingIds: 'notion_unsynced_postings', leadIds: 'notion_unsynced_leads' };
+
+/**
+ * Give a Notion row a posting's new link and key (D132, market.sh link-url). Throws when no row
+ * or more than one row has the old key, so nothing is guessed.
+ */
+export async function rekeyPostingPage(dataDir, oldKey, newKey, link) {
+  const cfg = loadNotionConfig(dataDir);
+  const client = createClient(readToken(dataDir));
+  const pages = await client.queryAll(cfg.jobs_data_source_id, { filter: { property: 'Key', rich_text: { equals: oldKey } } });
+  if (pages.length !== 1) throw new Error(`Job Postings has ${pages.length} rows with Key ${oldKey} (expected 1); nothing changed.`);
+  const clash = await client.queryAll(cfg.jobs_data_source_id, { filter: { property: 'Key', rich_text: { equals: newKey } } });
+  if (clash.length) throw new Error(`Job Postings already has a row with Key ${newKey}; nothing changed. Remove the extra row in Notion, then run again.`);
+  await client.api(`pages/${pages[0].id}`, 'PATCH', { properties: { Key: text(newKey), URL: url(link) } });
+}
 
 /**
  * Sync these companies (kind 'companyNames') or graded roles ('postingIds'), plus any a failed sync

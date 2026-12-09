@@ -3,6 +3,9 @@
 // in New York. Only the BOARD is taken from a result; postings are then read from the
 // company's own board by the existing readers, like the investor boards (D57, D61).
 //
+// YC's job sites are searched too (D132), but only Google's title, snippet and link are used:
+// see market/yc-leads.mjs.
+//
 // One search = one Serper credit. A failed search is reported, never replaced by another
 // provider (D52).
 
@@ -30,6 +33,8 @@ export const SITES = {
   greenhouse: ['job-boards.greenhouse.io', 'boards.greenhouse.io'],
   lever: ['jobs.lever.co'],
   rippling: ['ats.rippling.com'],
+  // YC's job pages (D132): read only as Google results, never opened (YC's terms forbid robots).
+  yc: ['www.workatastartup.com/jobs', 'www.ycombinator.com/companies'],
 };
 
 /** Read SERPER_API_KEY from <data dir>/.env without printing it. */
@@ -71,7 +76,10 @@ export function boardsFromLinks(links) {
   return [...seen];
 }
 
-/** One search page (10 results = 1 credit at Serper's pricing). Returns the result links. Throws on any failure. */
+/**
+ * One search page (10 results = 1 credit at Serper's pricing). Returns the results as
+ * [{ link, title, snippet }] (Google's own text; the pages themselves are not opened). Throws on any failure.
+ */
 export async function search(key, q, page = 1, fetchImpl = fetch) {
   let res;
   try {
@@ -94,5 +102,5 @@ export async function search(key, q, page = 1, fetchImpl = fetch) {
   }
   const body = await res.json();
   if (!Array.isArray(body.organic)) throw new Error(`Serper's answer for ${q} has no results list. Its format may have changed.`);
-  return body.organic.map((r) => r.link).filter(Boolean);
+  return body.organic.filter((r) => r?.link).map((r) => ({ link: r.link, title: r.title ?? null, snippet: r.snippet ?? null }));
 }

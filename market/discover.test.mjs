@@ -12,7 +12,8 @@ const q = { titles: ['deployment strategist', 'chief of staff'], places: cfg.pla
 
 test('buildQueries: each title on each site, places joined with OR in one search', () => {
   const qs = buildQueries(q);
-  assert.equal(qs.length, 8); // 2 titles × 4 sites
+  assert.equal(qs.length, 10); // 2 titles × 5 sites (4 job boards + YC, D132)
+  assert.equal(qs[4].q, '(site:www.workatastartup.com/jobs OR site:www.ycombinator.com/companies) "deployment strategist" ("New York" OR NYC OR Brooklyn)');
   assert.equal(qs[0].q, 'site:jobs.ashbyhq.com "deployment strategist" ("New York" OR NYC OR Brooklyn)');
   assert.equal(qs[1].q, '(site:job-boards.greenhouse.io OR site:boards.greenhouse.io) "deployment strategist" ("New York" OR NYC OR Brooklyn)');
   assert.throws(() => buildQueries({ ...q, titles: [] }), /titles/);
@@ -52,14 +53,14 @@ test('runDiscovery: adds new boards, takes page 2 only after a full page with a 
     return [];
   };
   const r = await runDiscovery(store, cfg, fake);
-  assert.equal(r.searches, 8);
-  assert.equal(r.credits, 9); // 8 first pages + 1 second page
+  assert.equal(r.searches, 10);
+  assert.equal(r.credits, 11); // 10 first pages + 1 second page
   assert.equal(r.added.length, 11);
   assert.equal(store.boards().find((b) => b.board === 'ashby:a0').source, 'serper');
   // A second run finds nothing new, so no second pages.
   const again = await runDiscovery(store, cfg, fake);
   assert.equal(again.added.length, 0);
-  assert.equal(again.credits, 8);
+  assert.equal(again.credits, 10);
 });
 
 test('runDiscovery: stops at the credit cap', async () => {
@@ -83,7 +84,7 @@ test('runDiscovery: one failed search is reported; the others still run', async 
   let n = 0;
   const r = await runDiscovery(store, cfg, async () => { n++; if (n === 2) throw new Error('Could not reach Serper: timeout'); return []; });
   assert.equal(r.errors.length, 1);
-  assert.equal(r.searches, 7);
+  assert.equal(r.searches, 9);
 });
 
 test('readSerperKey: missing key is a clear error; the key is read, never printed', () => {
@@ -95,10 +96,10 @@ test('readSerperKey: missing key is a clear error; the key is read, never printe
   assert.equal(readSerperKey(dir), 'abc123');
 });
 
-test('search: sends the query, returns links; HTTP errors carry the status', async () => {
+test('search: sends the query, returns Google\'s link, title and snippet; HTTP errors carry the status', async () => {
   let sent;
-  const ok = async (url, opts) => { sent = { url, opts }; return { ok: true, json: async () => ({ organic: [{ link: 'https://jobs.lever.co/acme/1' }, {}] }) }; };
-  assert.deepEqual(await search('k', 'q1', 2, ok), ['https://jobs.lever.co/acme/1']);
+  const ok = async (url, opts) => { sent = { url, opts }; return { ok: true, json: async () => ({ organic: [{ link: 'https://jobs.lever.co/acme/1', title: 'Ops at Acme', snippet: 'NYC' }, {}] }) }; };
+  assert.deepEqual(await search('k', 'q1', 2, ok), [{ link: 'https://jobs.lever.co/acme/1', title: 'Ops at Acme', snippet: 'NYC' }]);
   assert.equal(sent.opts.headers['X-API-KEY'], 'k');
   assert.deepEqual(JSON.parse(sent.opts.body), { q: 'q1', num: 10, page: 2 });
   await assert.rejects(search('k', 'q1', 1, async () => ({ ok: false, status: 403 })), (e) => e.status === 403 && /SERPER_API_KEY/.test(e.message));
@@ -124,24 +125,24 @@ const rot = { ...cfg, core_titles: ['core a', 'core b'], rotating_titles: ['r1',
 test('planQueries: core searches first, then the rotating ones from the saved position, wrapping', () => {
   const titles = (qs) => [...new Set(qs.map((x) => x.title))];
   assert.deepEqual(titles(planQueries(rot, 0)), ['core a', 'core b', 'r1', 'r2', 'r3']);
-  assert.deepEqual(titles(planQueries(rot, 4)), ['core a', 'core b', 'r2', 'r3', 'r1']); // 4 sites a title: position 4 = r2
-  assert.deepEqual(titles(planQueries(rot, 12)), titles(planQueries(rot, 0))); // wraps
-  assert.equal(planQueries(rot, null).length, 20);
+  assert.deepEqual(titles(planQueries(rot, 5)), ['core a', 'core b', 'r2', 'r3', 'r1']); // 5 sites a title: position 5 = r2
+  assert.deepEqual(titles(planQueries(rot, 15)), titles(planQueries(rot, 0))); // wraps
+  assert.equal(planQueries(rot, null).length, 25);
 });
 
 test('runDiscovery: core titles every run; rotating titles continue where the last run stopped', async () => {
   const store = openStore(':memory:');
-  const tight = { ...rot, max_credits_per_run: 12 }; // 8 core + 4 rotating searches a run
+  const tight = { ...rot, max_credits_per_run: 15 }; // 10 core + 5 rotating searches a run
   const seen = [];
   const fake = async (qq) => { seen.push(qq); return []; };
   const r1 = await runDiscovery(store, tight, fake);
   assert.equal(r1.capped, true);
-  assert.deepEqual(r1.rotation, { total: 12, done: 4, nextTitle: 'r2' });
-  assert.equal(store.getMeta(ROTATE_KEY), '4');
+  assert.deepEqual(r1.rotation, { total: 15, done: 5, nextTitle: 'r2' });
+  assert.equal(store.getMeta(ROTATE_KEY), '5');
   seen.length = 0;
   const r2 = await runDiscovery(store, tight, fake);
-  assert.equal(seen.filter((x) => x.includes('"core a"')).length, 4); // core again
-  assert.equal(seen.filter((x) => x.includes('"r2"')).length, 4);   // then r2, not r1
+  assert.equal(seen.filter((x) => x.includes('"core a"')).length, 5); // core again
+  assert.equal(seen.filter((x) => x.includes('"r2"')).length, 5);   // then r2, not r1
   assert.equal(seen.filter((x) => x.includes('"r1"')).length, 0);
   assert.equal(r2.rotation.nextTitle, 'r3');
   await runDiscovery(store, tight, fake);
@@ -151,9 +152,9 @@ test('runDiscovery: core titles every run; rotating titles continue where the la
 test('runDiscovery: a stopped run saves only the rotating searches it actually tried', async () => {
   const store = openStore(':memory:');
   let n = 0;
-  const r = await runDiscovery(store, rot, async () => { n++; if (n === 10) { const e = new Error('HTTP 400'); e.status = 400; throw e; } return []; });
+  const r = await runDiscovery(store, rot, async () => { n++; if (n === 12) { const e = new Error('HTTP 400'); e.status = 400; throw e; } return []; });
   assert.equal(r.stopped, true);
-  assert.equal(r.rotation.done, 1); // search 9 (first rotating) ran; search 10 failed and is tried again next run
+  assert.equal(r.rotation.done, 1); // search 11 (first rotating) ran; search 12 failed and is tried again next run
   assert.equal(store.getMeta(ROTATE_KEY), '1');
 });
 
