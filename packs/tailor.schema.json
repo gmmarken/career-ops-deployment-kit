@@ -96,7 +96,9 @@
         "embedded_ai_strategist",
         "implementation_deployment",
         "technical_enablement",
-        "pilot_led_deployment"
+        "pilot_led_deployment",
+        "strategy_operations",
+        "chief_of_staff"
       ],
       "description": "Which of the candidate's role types this posting is (tailoring rules, section 5)."
     },
