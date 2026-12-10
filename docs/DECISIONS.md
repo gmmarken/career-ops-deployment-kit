@@ -846,3 +846,17 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Why:** it fixes the real case while a dropped estimate is still caught: a clause break or an "estimated" far from the number doesn't count. C would let "~40-person team ... 40 minutes" pass with the minutes unhedged.
 **Trade-off:** only "estimated"/"estimate" gets the wider window; "about", "nearly" and the others must still sit right before the number, since they're common words that can belong to something else.
 
+## D135 — Strategy & Operations and Chief of Staff get their own role types (2026-12-10)
+**Context:** Gabriel wants a wider net than deployment roles: about 6 new S/A deployment roles arrive a week against a goal of ~3 applications a day, while S&O/BizOps and Chief of Staff add about 6 more. Comparing a deployment, an S&O and a CoS pack showed the S&O and CoS CVs reordered the right evidence but still opened "AI deployment and strategy operator", because the tailoring schema only allowed four deployment role types and the summary rule applied to every CV.
+**Options:** (A) leave it to the model within the four deployment types; (B) add `strategy_operations` and `chief_of_staff` role types, each with its own lead evidence and summary opening in the candidate's tailoring rules; (C) one neutral summary opening for every role.
+**Decision:** B (Gabriel, 2026-12-10).
+**Why:** applications should be closely aligned to each role, and the first line a recruiter reads should match the job. Same facts, different framing; the summary still never presents the target title as a job held.
+**Trade-off:** two more types for the model to choose between, so a hybrid posting can land in either; the fit report shows which type was chosen. What would change it: packs that pick the wrong type often.
+
+## D136 — Growth-side S&O and Chief of Staff roles: filter when picking, not a new grading rule (2026-12-10)
+**Context:** Gabriel wants S&O and Chief of Staff roles that keep a long-term path to general management in a growth function, not a cost center. Grading already drops a back-office role one tier (its main output serves one internal team) and tags roles that describe a GM or P&L path.
+**Options:** (A) keep the one-tier drop and skip back-office S&O/CoS roles when choosing daily applications, putting GM-path roles first; (B) make back office a hard exclusion for S&O and CoS roles.
+**Decision:** A (Gabriel, 2026-12-10).
+**Why:** the drop already pushes these roles down, and choosing by hand catches roles the model mislabels as back office; B could hide a good role.
+**Trade-off:** relies on the daily pick, not code. What would change it: back-office roles crowding the top of the list.
+

@@ -373,7 +373,7 @@ export function meaningMarkdown(role, verdicts) {
 
 /** fit-report.md: the AI's read of the fit, next to what code measured (D98). */
 export function fitReportMarkdown(role, fr, { archetype, lines, coverage, supportedCoverage = null, ats, pages }) {
-  const label = { embedded_ai_strategist: 'Embedded AI strategist / forward-deployed', implementation_deployment: 'Implementation / deployment strategist', technical_enablement: 'Technical enablement / training', pilot_led_deployment: 'Pilot-led deployment' }[archetype] ?? archetype;
+  const label = { embedded_ai_strategist: 'Embedded AI strategist / forward-deployed', implementation_deployment: 'Implementation / deployment strategist', technical_enablement: 'Technical enablement / training', pilot_led_deployment: 'Pilot-led deployment', strategy_operations: 'Strategy & Operations / BizOps', chief_of_staff: 'Chief of Staff' }[archetype] ?? archetype;
   const out = [`# Fit report: ${role}`, '', `**Verdict:** ${fr.verdict} · **Role type:** ${label}`, '', '## Scores', '',
     '| Score | Value | How it was found |', '|---|---|---|',
     `| ATS structure | ${ats.score}/100 (${ats.grade}) | measured by career-ops' ATS checker${ats.issues.length ? `: ${ats.issues.join('; ')}` : ''} |`,
