@@ -19,12 +19,18 @@ const NUMBER_NAMES = [[/\bFortune (500|100|1000)\b/g, 'Fortune-list'], [/\bS&P 5
   [/\b30[-/]60[-/]90\b/g, 'thirty-sixty-ninety']];
 export const spellNumberNames = (text) => NUMBER_NAMES.reduce((t, [re, name]) => t.replace(re, name), String(text));
 
+// "an estimated efficiency gain of 40 minutes" keeps the source's estimate even though other words sit
+// between "estimated" and the number: an "estimated" up to 5 words earlier in the same phrase counts (D134).
+const ESTIMATE_BEFORE = /\bestimated?\b(?:\s+[^\s.,;:()]+){0,5}\s*$/i;
+
 /** Every number in a text: { key: "200K", hedged: bool, plus: bool, raw }. */
 export function numbers(text) {
   const out = [];
-  for (const m of spellNumberNames(text).matchAll(NUM)) {
+  const t = spellNumberNames(text);
+  for (const m of t.matchAll(NUM)) {
     const unit = m[3] ? UNIT[m[3].trim().toLowerCase()] : '';
-    out.push({ key: `${m[2].replace(/,/g, '')}${unit}`, hedged: Boolean(m[1]), plus: Boolean(m[4]), raw: m[0].trim() });
+    const hedged = Boolean(m[1]) || ESTIMATE_BEFORE.test(t.slice(Math.max(0, m.index - 80), m.index));
+    out.push({ key: `${m[2].replace(/,/g, '')}${unit}`, hedged, plus: Boolean(m[4]), raw: m[0].trim() });
   }
   return out;
 }

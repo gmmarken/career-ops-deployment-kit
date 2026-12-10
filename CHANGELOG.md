@@ -11,6 +11,7 @@ All notable changes to this kit. Format based on [Keep a Changelog](https://keep
 - The morning run refreshes the monthly market numbers and freezes a month 7 days after it ends (D131). Before, nothing ran `market.sh stats` on a schedule: November's stored numbers dated from 2026-11-03 and would never have frozen. The day a month freezes, the morning text says so with a 📊 line. No AI, no network, about 15 seconds.
 
 ### Fixed
+- The number check no longer blocks an estimate reworded with words in between ("an estimated efficiency gain of 40 minutes" for "saving an estimated 40 minutes") (D134). "Estimated" up to 5 words before a number, in the same phrase, now counts as keeping the source's estimate. It blocked a Valon pack twice.
 - A keyword-bank limit naming a job and a line (`[where: Slalom, line "Rolled out and own"]`) read the line part as a job, so the term was wrongly blocked on that line. It blocked a Sola pack.
 - The tailoring no longer writes counts the CV doesn't state ("Built two AI agents"): both prompts now say to name the things instead. The fact gate blocked these every time.
 - A Mac asleep with its lid closed no longer makes the morning run fail (D130). Step time limits and the 5-minute AI call limit count only time the Mac was awake. A step that runs out of time while the Mac slept is a temporary problem; the summary gets a 💤 line saying how long the Mac slept and to leave the lid open overnight. It becomes a real problem if it happens 5 days in a row.

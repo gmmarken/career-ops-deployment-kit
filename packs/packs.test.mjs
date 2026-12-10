@@ -100,6 +100,10 @@ test('numberProblems: a new number, a dropped "~" or "nearly", and an added "+" 
   // "an estimated" is a hedge like "~"; a follower count not in cv.md is blocked (GabesGridTalk stays "40,000+").
   assert.match(numberProblems('saving 40 minutes each', 'saving an estimated 40 minutes each')[0], /drops the source's approximation/);
   assert.deepEqual(numberProblems('saving an estimated 40 minutes', 'saving an estimated 40 minutes'), []);
+  // "estimated" a few words before the number still hedges it (D134, a Valon pack); a clause break or a far-off "estimated" doesn't.
+  assert.deepEqual(numberProblems('the ~40-person team, an estimated efficiency gain of 40 minutes each', 'the ~40-person team, saving an estimated 40 minutes each'), []);
+  assert.match(numberProblems('an estimated rollout; 40 minutes each', 'saving an estimated 40 minutes each')[0], /drops the source's approximation/);
+  assert.match(numberProblems('estimated for the whole broad data science group as a 40 minute saving', 'saving an estimated 40 minutes')[0], /drops the source's approximation/);
   assert.match(numberProblems('an audience of 50K followers', 'an audience of 40,000+ followers')[0], /"50K" is not in the source/);
   assert.deepEqual(numberProblems('an audience of 40,000+ followers', 'an audience of 40,000+ followers'), []);
 });
