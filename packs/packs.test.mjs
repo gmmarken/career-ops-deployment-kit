@@ -353,6 +353,10 @@ test('fit report: measured scores are labeled measured, the AI\'s estimate is la
     supportedCoverage: { coveragePct: 50, presentCount: 1, total: 2, present: ['SQL'], missing: ['go-live'] },
     ats: { score: 100, grade: 'A', issues: [] }, pages: 1 });
   assert.match(md, /\*\*Verdict:\*\* Medium · \*\*Role type:\*\* Pilot-led deployment/);
+  // The two non-deployment role types (D135) get readable labels too.
+  for (const [a, label] of [['strategy_operations', 'Strategy & Operations / BizOps'], ['chief_of_staff', 'Chief of Staff']]) {
+    assert.match(fitReportMarkdown('Acme — Role', fr, { archetype: a, lines, coverage: { coveragePct: 0, presentCount: 0, total: 0, present: [], missing: [] }, ats: { score: 100, grade: 'A', issues: [] }, pages: 1 }), new RegExp(`Role type:\\*\\* ${label}`));
+  }
   assert.match(md, /ATS structure \| 100\/100 \(A\) \| measured/);
   assert.match(md, /Keyword coverage, all core terms \| 33% \(1 of 3\)/);
   assert.match(md, /Keyword coverage, your bank terms this posting uses \| 50% \(1 of 2\)/);
