@@ -839,3 +839,10 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Why:** coverage is measured by code against an approved list, so the gap was the tailoring's attention, not missing facts. A focused pass with the bank line beside each term places them where they're true, and the existing checks catch anything stretched.
 **Trade-off:** one more AI call (~$0.10–0.20) on most packs, and one more chance for a pack to block. On the live test, the pass placed terms naturally and refused two that would have changed a fact ("processes" for one process, "playbooks" for one kit). Tailoring itself varies a lot between builds (Sierra's first draft missed 8 terms on one build and 2 on another), so the pass is a safety net, not the main source of coverage.
 
+## D134 — "Estimated" a few words before a number still counts as an estimate (2026-12-09)
+**Context:** The line check requires a number the CV always hedges ("~40", "an estimated 40") to stay hedged. It only looked at the word right before the number, so "an estimated efficiency gain of 40 minutes" (for "saving an estimated 40 minutes each") read as a dropped estimate and blocked Valon's pack twice. The meaning was kept.
+**Options:** (A) leave the check and retry or hand-edit such packs; (B) count "estimated" up to 5 words earlier in the same phrase (no comma, period, semicolon, colon or bracket in between); (C) treat any hedge word anywhere in the line as covering every number.
+**Decision:** B (Gabriel asked to fix the check; the window is Claude's call).
+**Why:** it fixes the real case while a dropped estimate is still caught: a clause break or an "estimated" far from the number doesn't count. C would let "~40-person team ... 40 minutes" pass with the minutes unhedged.
+**Trade-off:** only "estimated"/"estimate" gets the wider window; "about", "nearly" and the others must still sit right before the number, since they're common words that can belong to something else.
+
