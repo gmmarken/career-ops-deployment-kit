@@ -846,3 +846,10 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Why:** it fixes the real case while a dropped estimate is still caught: a clause break or an "estimated" far from the number doesn't count. C would let "~40-person team ... 40 minutes" pass with the minutes unhedged.
 **Trade-off:** only "estimated"/"estimate" gets the wider window; "about", "nearly" and the others must still sit right before the number, since they're common words that can belong to something else.
 
+## D137 — Portfolio boards: check only the company pages the board lists today (2026-12-10)
+**Context:** The a16z reader (D61) saves every company page it has seen and re-checks each weekly. Camu left a16z's board: it is gone from the sitemap, and its old page now renders a generic page with no job list. The reader raised "has no job list" on every run, so the midday run of 2026-12-10 was marked FAILED and texted a failure notice, and it would have kept failing (a failed check isn't recorded, so the page stayed due).
+**Options:** (A) check only pages in today's sitemap; skip the rest and note the count in the scan line; (B) keep checking every saved page but read a16z's generic page as "company removed".
+**Decision:** A (Gabriel, 2026-12-10).
+**Why:** the board's own list is the fact about who is on it; B depends on how a16z's fallback page looks today. A listed page with no job list is still an error, so a real layout change fails loudly.
+**Trade-off:** a company dropped from the sitemap by mistake isn't checked until it reappears. The saved row is kept, so it is checked again if it comes back.
+

@@ -11,6 +11,7 @@ All notable changes to this kit. Format based on [Keep a Changelog](https://keep
 - The morning run refreshes the monthly market numbers and freezes a month 7 days after it ends (D131). Before, nothing ran `market.sh stats` on a schedule: November's stored numbers dated from 2026-11-03 and would never have frozen. The day a month freezes, the morning text says so with a 📊 line. No AI, no network, about 15 seconds.
 
 ### Fixed
+- A company that leaves a16z's job board no longer fails every run (D137). The kit re-checked every company page it had ever seen; Camu left the board, its old page now shows a generic page with no job list, and the scan raised an error each morning and midday. Now only pages the board lists today are checked; the scan line notes how many companies are no longer listed. A listed page with no job list still fails loudly.
 - The number check no longer blocks an estimate reworded with words in between ("an estimated efficiency gain of 40 minutes" for "saving an estimated 40 minutes") (D134). "Estimated" up to 5 words before a number, in the same phrase, now counts as keeping the source's estimate. It blocked a Valon pack twice.
 - A keyword-bank limit naming a job and a line (`[where: Slalom, line "Rolled out and own"]`) read the line part as a job, so the term was wrongly blocked on that line. It blocked a Sola pack.
 - The tailoring no longer writes counts the CV doesn't state ("Built two AI agents"): both prompts now say to name the things instead. The fact gate blocked these every time.

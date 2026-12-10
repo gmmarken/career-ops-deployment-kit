@@ -414,8 +414,11 @@ const isRelevantTitle = (t) => { const f = titleFamily(t); return TARGET_FAMILIE
 async function readPortfolio(store, { name, url }) {
   const pages = await listCompanyPages(url);
   store.seePortfolioPages(name, pages);
-  const due = store.portfolioPagesDue(name, { days: PORTFOLIO_RECHECK_DAYS, limit: PORTFOLIO_PAGES_PER_RUN });
-  const out = { companies: pages.length, checked: 0, relevant: 0, added: 0, unreadable: [], errors: [] };
+  // Only pages the board lists today: a company that left the board is not an error (D137).
+  const listed = new Set(pages.map((p) => p.slug));
+  const due = store.portfolioPagesDue(name, { days: PORTFOLIO_RECHECK_DAYS, limit: PORTFOLIO_PAGES_PER_RUN, listed });
+  const gone = store.portfolioPages(name).filter((p) => !listed.has(p.slug)).length;
+  const out = { companies: pages.length, checked: 0, relevant: 0, added: 0, gone, unreadable: [], errors: [] };
   for (const p of due) {
     await sleep(PAGE_DELAY_MS);
     try {
@@ -542,7 +545,7 @@ async function scan() {
         ...sources.a16z_boards.map((g) => ({
           key: `portfolio:${g.name}`, name: g.name, label: g.name,
           read: async () => { const r = await readPortfolio(store, g); return { ...r, found: r.companies }; },
-          done: (r) => `${r.companies} companies; checked ${r.checked} page(s), ${r.relevant} with relevant titles, ${r.added} new board(s) to scan`,
+          done: (r) => `${r.companies} companies; checked ${r.checked} page(s), ${r.relevant} with relevant titles, ${r.added} new board(s) to scan${r.gone ? `; ${r.gone} compan${r.gone === 1 ? 'y' : 'ies'} no longer listed, not checked` : ''}`,
           unreadable: (r) => r.unreadable.map((u) => `${u.company}${u.hosts.length ? ` (${u.hosts.join(', ')})` : ''}`).join(', '),
         })),
       ];

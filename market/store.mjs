@@ -698,11 +698,16 @@ class Store {
     } catch (e) { this.db.exec('ROLLBACK'); throw e; }
     return added;
   }
-  /** Pages never checked, then the longest-unchecked ones older than `days`; at most `limit`. */
-  portfolioPagesDue(network, { days, limit, at = new Date() }) {
+  /**
+   * Pages never checked, then the longest-unchecked ones older than `days`; at most `limit`.
+   * With `listed` (the slugs the board lists today), a page the board no longer lists is skipped:
+   * the company left the board, so its old page is not checked again (D137).
+   */
+  portfolioPagesDue(network, { days, limit, at = new Date(), listed = null }) {
     const cutoff = new Date(new Date(at).getTime() - days * 86_400_000).toISOString();
-    return this.db.prepare(`SELECT * FROM portfolio_pages WHERE network = ? AND (checked_at IS NULL OR checked_at < ?)
-      ORDER BY checked_at IS NOT NULL, checked_at, slug LIMIT ?`).all(network, cutoff, limit);
+    const rows = this.db.prepare(`SELECT * FROM portfolio_pages WHERE network = ? AND (checked_at IS NULL OR checked_at < ?)
+      ORDER BY checked_at IS NOT NULL, checked_at, slug`).all(network, cutoff);
+    return (listed ? rows.filter((r) => listed.has(r.slug)) : rows).slice(0, limit);
   }
   recordPortfolioPage(network, slug, { company, titles, boards, relevant, unreadable, error = null }, at = new Date()) {
     this.db.prepare(`UPDATE portfolio_pages SET checked_at = ?, company = ?, titles = ?, boards = ?, relevant = ?, unreadable = ?, error = ?
