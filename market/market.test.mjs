@@ -327,6 +327,9 @@ test('portfolio pages: new first, then ones older than the recheck window, up to
   const due = s.portfolioPagesDue('a16z', { days: 7, limit: 10, at: '2026-11-03T00:00:00Z' }).map((p) => p.slug);
   assert.deepEqual(due, ['c', 'b']); // never checked first; 'a' was checked 2 days ago
   assert.equal(s.portfolioPagesDue('a16z', { days: 7, limit: 1, at: '2026-11-03T00:00:00Z' }).length, 1);
+  // A company the board no longer lists is skipped, and doesn't use up the limit (D137).
+  assert.deepEqual(s.portfolioPagesDue('a16z', { days: 7, limit: 10, at: '2026-11-03T00:00:00Z', listed: new Set(['b']) }).map((p) => p.slug), ['b']);
+  assert.deepEqual(s.portfolioPagesDue('a16z', { days: 7, limit: 1, at: '2026-11-03T00:00:00Z', listed: new Set(['b']) }).map((p) => p.slug), ['b']);
 });
 test('Rippling boards are readable board keys', () => {
   const s = openStore(':memory:');
