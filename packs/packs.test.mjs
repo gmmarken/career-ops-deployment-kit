@@ -296,6 +296,11 @@ test('Notion text: markdown becomes blocks under the 2000-character limit; a blo
   const blocked = packBlocks({ folder: '/f', status: 'blocked', date: '2026-11-05', detail: 'CV line check: x' });
   assert.equal(blocked.length, 3);
   assert.match(blocked[2].callout.rich_text[0].text.content, /CV line check: x/);
+  // A ready pack points to both files on the Mac: the CV PDF and the cover letter .docx (D138).
+  const ready = packBlocks({ folder: '/nonexistent-pack', status: 'ready', date: '2026-12-11', detail: null });
+  const note = ready[2].callout.rich_text.map((r) => r.text.content).join('');
+  assert.match(note, /\/nonexistent-pack\/cv\.pdf/);
+  assert.match(note, /\/nonexistent-pack\/cover-letter\.docx/);
 });
 
 // --- D98–D99: recruiter-file rules -------------------------------------------------------

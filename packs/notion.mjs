@@ -92,7 +92,7 @@ export function packBlocks({ folder, status, date, detail }) {
     block('heading_1', `📦 Prep pack (${date})${status === 'blocked' ? ': BLOCKED' : ''}`),
     block('callout', status === 'blocked'
       ? `A fact check failed, so this pack isn't ready: ${detail}`
-      : `Drafts for you to review and send yourself. The tailored CV is a PDF on your Mac: ${folder}/cv.pdf (also in iCloud Drive → Files). Read it line by line before applying.`,
+      : `Drafts for you to review and send yourself. On your Mac (also in iCloud Drive → Files): the tailored CV, ${folder}/cv.pdf, and the cover letter as a Word file to edit and upload, ${folder}/cover-letter.docx (D138). Read the CV line by line before applying.`,
     { icon: { type: 'emoji', emoji: status === 'blocked' ? '🚫' : '📝' } }),
   ];
   if (status === 'blocked') return head;
