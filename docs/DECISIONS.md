@@ -867,3 +867,10 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Why:** the board's own list is the fact about who is on it; B depends on how a16z's fallback page looks today. A listed page with no job list is still an error, so a real layout change fails loudly.
 **Trade-off:** a company dropped from the sitemap by mistake isn't checked until it reappears. The saved row is kept, so it is checked again if it comes back.
 
+## D138 — Cover letter as an editable Word file in every pack (2026-12-10)
+**Context:** Some application forms (Pallet's, for one) want the cover letter as an uploaded file. Packs only had `cover-letter.md`, so Gabriel would have had to make a document by hand each time. He asked for a .docx he can edit and upload.
+**Options:** (A) write the .docx in the kit with Node's built-in zlib (a .docx is a zip of a few XML files); (B) add an npm package such as `docx`; (C) convert with pandoc or macOS `textutil`.
+**Decision:** A (Claude, within Gabriel's request).
+**Why:** no new dependency (the kit has none), works on any machine with Node, same input gives the same file. B adds the kit's first dependency for ~100 lines of code; C depends on tools not every machine has.
+**Trade-off:** plain formatting only (letterhead, paragraphs, bold labels). Fine for an ATS upload; anything fancier is edited in Word. `cover-letter.md` stays the source the fact checks read; the .docx is written from it, so a hand edit to the .md needs `scripts/packs.sh cover-docx <folder>` to carry over.
+
