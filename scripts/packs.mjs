@@ -8,6 +8,8 @@
 //                           and list the lines whose project notes are still empty (D90)
 //   cv-pdf                  build the base resume from cv.md word for word (no posting, no model):
 //                           fact gate, then career-ops HTML and PDF → private/documents/cv.pdf (D129)
+//   cover-docx <pack folder>…  write cover-letter.docx from the pack's cover-letter.md (after a hand
+//                           edit, or for a pack built before D138). Overwrites the .docx.
 // Output lines the daily run reads: "📦 Prep pack ready: …", "🚫 Prep pack BLOCKED: …",
 // "Prep packs: …", "Paused: Claude usage limit reached after …".
 import { join } from 'node:path';
@@ -27,6 +29,7 @@ import { loadConfig, localDate } from './daily.mjs';
 import { rankQueue, allowance, checkPackConfig } from '../packs/queue.mjs';
 import { buildPack, PACK_MODEL, factGate } from '../packs/build.mjs';
 import { cvPayload, cvMarkdown, baseTailored, renderCv } from '../packs/render.mjs';
+import { coverLetterDocx } from '../packs/docx.mjs';
 import { ensureJobsColumns, tickedRoles, jobPageId, setPackStatus, packBlocks, appendBlocks } from '../packs/notion.mjs';
 
 const role = (r) => `${r.company} — ${r.title}`;
@@ -180,6 +183,18 @@ async function cvPdf(dataDir) {
   return 0;
 }
 
+/** cover-letter.md + cv-payload.json (for the letterhead) → cover-letter.docx in each pack folder (D138). */
+export function coverDocx(folders) {
+  if (!folders.length) throw new Error('Usage: scripts/packs.sh cover-docx <pack folder> [more folders]');
+  for (const dir of folders) {
+    const letter = readFileSync(join(dir, 'cover-letter.md'), 'utf8');
+    const { candidate } = JSON.parse(readFileSync(join(dir, 'cv-payload.json'), 'utf8'));
+    writeFileSync(join(dir, 'cover-letter.docx'), coverLetterDocx(letter, candidate));
+    console.log(`Wrote ${join(dir, 'cover-letter.docx')}`);
+  }
+  return 0;
+}
+
 async function main() {
   const dataDir = process.env.CAREER_OPS_DATA_DIR;
   if (!dataDir) throw new Error('CAREER_OPS_DATA_DIR is not set. Run through scripts/packs.sh.');
@@ -189,7 +204,8 @@ async function main() {
   if (cmd === 'requeue') return requeue(arg);
   if (cmd === 'notes') return notes(dataDir);
   if (cmd === 'cv-pdf') return cvPdf(dataDir);
-  throw new Error('Usage: scripts/packs.sh build [--dry-run] | status | requeue <job link> | notes | cv-pdf');
+  if (cmd === 'cover-docx') return coverDocx(process.argv.slice(3));
+  throw new Error('Usage: scripts/packs.sh build [--dry-run] | status | requeue <job link> | notes | cv-pdf | cover-docx <pack folder>…');
 }
 
 if (process.argv[1] && join(process.argv[1]).endsWith(join('scripts', 'packs.mjs'))) {

@@ -15,6 +15,7 @@ import { findCompany } from '../extractor/research.mjs';
 import { parseCv, sourceLines } from './cvsource.mjs';
 import { checkTailored, numberProblems, countedNounWarnings, bankEntries, placementProblems, wordCount, spellNumberNames, bankTerms, postingBankTerms, missingBankTerms, missingTermNotes, tailoredText, loadCvRules, lockedIds, cvRuleProblems, draftRuleProblems, headlineFromTitle } from './check.mjs';
 import { cvPayload, cvMarkdown, renderCv, runCo } from './render.mjs';
+import { coverLetterDocx } from './docx.mjs';
 import { usd, payText } from '../delivery/format.mjs';
 import { loadProjectNotes, mapMarkdown } from './projects.mjs';
 
@@ -248,6 +249,8 @@ export async function buildPack(p, { dataDir, store, wl, date, claude = runClaud
   calls.push({ step: 'docs', ...d.usage });
   const docs = d.data;
   writeFileSync(file('cover-letter.md'), `${docs.cover_letter.trim()}\n`);
+  // An editable Word copy to upload where a form wants a file (D138).
+  writeFileSync(file('cover-letter.docx'), coverLetterDocx(docs.cover_letter, JSON.parse(readFileSync(file('cv-payload.json'), 'utf8')).candidate, { title: `Cover letter: ${role}` }));
   writeFileSync(file('interview-prep.md'), prepMarkdown(role, docs.interview_prep, lines));
   writeFileSync(file('outreach.md'), outreachMarkdown(role, docs.outreach));
   writeFileSync(file('research-next.md'), researchMarkdown(role, docs.research_next));
@@ -409,9 +412,9 @@ export function atsBlock(scores) {
 export function readme(role, p, { status, detail, warnings, date, scores = null }) {
   const out = [`# Prep pack: ${role}`, '', `Built ${date} · ${p.url}`, '', ...atsBlock(scores)];
   if (status === 'blocked') out.push('## 🚫 Blocked', '', 'A fact check failed, so this pack is not ready. Nothing in it should be used as is.', '', detail, '', 'To build it again after fixing the cause: `scripts/packs.sh requeue <posting link>`.', '');
-  else out.push('## Before you apply', '', '1. Read `cv.pdf` line by line with `cv-map.md` open: it shows the cv.md line and the project behind each bullet. If you can\'t speak to a line, take it out.', '2. Edit `cover-letter.md` into your own words.', '3. Send the `outreach.md` notes yourself, if you want to.', '');
+  else out.push('## Before you apply', '', '1. Read `cv.pdf` line by line with `cv-map.md` open: it shows the cv.md line and the project behind each bullet. If you can\'t speak to a line, take it out.', '2. Edit `cover-letter.docx` (or `cover-letter.md`) into your own words; upload the .docx where a form asks for a cover letter file.', '3. Send the `outreach.md` notes yourself, if you want to.', '');
   if (warnings.length) out.push('## Worth a look', '', ...warnings.map((w) => `- ${w}`), '');
   out.push('## Files', '', '- `fit-report.md`: verdict, ATS and keyword scores, requirement-by-requirement evidence, rejection risks',
-    '- `cv.pdf` (and `cv.md`): tailored CV · `cv-map.md`: each line → cv.md → the project behind it · `cv-changes.md`: what was tailored and why', '- `cover-letter.md` · `interview-prep.md` · `outreach.md`', '- `research-next.md`: what to find out next, with a prompt for a Claude research session', '- `posting.md`, `company.md`: what the pack was built from', '');
+    '- `cv.pdf` (and `cv.md`): tailored CV · `cv-map.md`: each line → cv.md → the project behind it · `cv-changes.md`: what was tailored and why', '- `cover-letter.docx` (Word, to edit and upload) and `cover-letter.md` · `interview-prep.md` · `outreach.md`', '- `research-next.md`: what to find out next, with a prompt for a Claude research session', '- `posting.md`, `company.md`: what the pack was built from', '');
   return out.join('\n');
 }
