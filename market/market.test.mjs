@@ -371,6 +371,10 @@ test('a board that cannot connect is a network error; an HTTP answer is not (D10
   assert.ok(isNetworkError('The operation was aborted due to timeout'));
   assert.ok(isNetworkError('Could not reach https://x: getaddrinfo ENOTFOUND x'));
   assert.ok(!isNetworkError('https://x returned HTTP 404. The posting may be closed'));
+  // A download cut off mid-way (D139): Node says just "terminated".
+  assert.ok(isNetworkError('terminated'));
+  assert.ok(isNetworkError('Could not reach https://x: terminated'));
+  assert.ok(!isNetworkError('The contract was terminated early, per the posting'));
   assert.ok(!isNetworkError('https://x returned HTTP 500'));
   assert.ok(!isNetworkError(null));
 });

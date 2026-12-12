@@ -35,9 +35,14 @@ export const UNREACHABLE_MAX = 10;
 export const WARN_AFTER_DAYS = 2;
 export const ALERT_AFTER_DAYS = 5;
 
-/** True for a connection problem (no answer at all), not for an answer like HTTP 404 or 500. */
+/**
+ * True for a connection problem (no answer at all), not for an answer like HTTP 404 or 500.
+ * "terminated" is Node's whole message when the connection drops mid-download (the Mac slept,
+ * Wi-Fi dropped); matched only as the entire message or after "…: ", so prose doesn't match (D139).
+ */
 export function isNetworkError(message) {
-  return /fetch failed|aborted due to timeout|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up/i.test(String(message ?? ''));
+  const m = String(message ?? '');
+  return /fetch failed|aborted due to timeout|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up/i.test(m) || /(?:^|:\s)terminated\s*$/.test(m);
 }
 
 /**
