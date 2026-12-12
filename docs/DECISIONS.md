@@ -874,3 +874,10 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Why:** no new dependency (the kit has none), works on any machine with Node, same input gives the same file. B adds the kit's first dependency for ~100 lines of code; C depends on tools not every machine has.
 **Trade-off:** plain formatting only (letterhead, paragraphs, bold labels). Fine for an ATS upload; anything fancier is edited in Word. `cover-letter.md` stays the source the fact checks read; the .docx is written from it, so a hand edit to the .md needs `scripts/packs.sh cover-docx <folder>` to carry over.
 
+## D139 — A cut-off download counts as a connection error (2026-12-12)
+**Context:** On 2026-12-12 the Mac slept ~100 min during the morning scan. Pear VC's board download dropped mid-way; Node reports that as just "terminated", which the connection-error check (D108, D112) didn't recognize. So the board got no retry and failed the run with a notice, though it read fine the day before.
+**Options:** (A) treat "terminated" as a connection error: one retry at the end of the scan, then the usual temporary / days-in-a-row reporting; (B) leave it as a real failure.
+**Decision:** A (Gabriel, 2026-12-12).
+**Why:** it is a connection problem like "fetch failed"; it extends the retry already approved, adds no new fallback. Matched only as the whole message (or after "…: ") so job text can't trigger it.
+**Trade-off:** a board whose server cuts every download would be reported as unreachable rather than broken, until the days-in-a-row limit makes it a real problem.
+
