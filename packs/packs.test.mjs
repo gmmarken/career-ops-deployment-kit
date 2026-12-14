@@ -339,6 +339,15 @@ test('the headline is the posting title without location or work-model tags', ()
   assert.equal(headlineFromTitle('AI Deployment Manager - Builder'), 'AI Deployment Manager - Builder');
 });
 
+test('the headline drops hiring notes about level (D140)', () => {
+  assert.equal(headlineFromTitle('Forward Deployed Consultant (Open to Senior Level)'), 'Forward Deployed Consultant');
+  assert.equal(headlineFromTitle('Deployment Strategist (Senior / Staff)'), 'Deployment Strategist');
+  assert.equal(headlineFromTitle('AI Strategist - All Levels'), 'AI Strategist');
+  assert.equal(headlineFromTitle('Solutions Consultant - Open to Mid or Senior'), 'Solutions Consultant');
+  assert.equal(headlineFromTitle('Senior Deployment Strategist'), 'Senior Deployment Strategist'); // part of the title itself
+  assert.equal(headlineFromTitle('Strategist (Agents)'), 'Strategist (Agents)');
+});
+
 test('cv-rules.json is required and checked', () => {
   const d = mkdtempSync(join(tmpdir(), 'rules-'));
   assert.throws(() => loadCvRules(join(d, 'cv-rules.json')), /not found/);
