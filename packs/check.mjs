@@ -189,9 +189,12 @@ export function postingBankTerms(terms, jdText) {
 /** The posting's title as the CV headline (D98): location and work-model tags removed, nothing added. */
 export function headlineFromTitle(title) {
   const place = /\b(new york|nyc|ny|remote|hybrid|on-?site|us|usa|united states|manhattan|brooklyn)\b/i;
+  // D140: a hiring note about level ("Open to Senior Level", "All Levels", "Senior or Staff") is not a title.
+  const level = /\b(open to|levels?|all levels|senior|sr\.?|junior|jr\.?|mid|staff|principal|associate)\b/i;
+  const drop = (s) => place.test(s) || level.test(s);
   let t = String(title).trim();
-  t = t.replace(/\s*\(([^)]*)\)\s*/g, (m, inner) => (place.test(inner) ? ' ' : m));
-  t = t.replace(/\s*[-–|,]\s*([^-–|,]*)$/, (m, tail) => (place.test(tail) && tail.split(/\s+/).length <= 4 ? '' : m));
+  t = t.replace(/\s*\(([^)]*)\)\s*/g, (m, inner) => (drop(inner) ? ' ' : m));
+  t = t.replace(/\s*[-–|,]\s*([^-–|,]*)$/, (m, tail) => ((place.test(tail) && tail.split(/\s+/).length <= 4) || /\b(open to|levels?)\b/i.test(tail) ? '' : m));
   return t.replace(/\s+/g, ' ').trim();
 }
 

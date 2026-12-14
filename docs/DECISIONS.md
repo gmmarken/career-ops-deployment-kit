@@ -881,3 +881,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Why:** it is a connection problem like "fetch failed"; it extends the retry already approved, adds no new fallback. Matched only as the whole message (or after "…: ") so job text can't trigger it.
 **Trade-off:** a board whose server cuts every download would be reported as unreachable rather than broken, until the days-in-a-row limit makes it a real problem.
 
+## D140 — The CV header drops hiring notes about level (2026-12-14)
+**Context:** monday.com titles a role "Forward Deployed Consultant (Open to Senior Level)". The headline mirrors the posting title, so the note landed under Gabriel's name, which reads as a label he gave himself.
+**Decision:** `headlineFromTitle` drops a bracketed note, or a trailing note after a dash, that names a level or says "open to" ("Senior / Staff", "All Levels", "Open to Mid or Senior"). A level word in the title itself stays. Gabriel's rule: never put such a note in the header.
+**Trade-off:** a real bracketed part of a title that names a level would be dropped too; none seen so far.
