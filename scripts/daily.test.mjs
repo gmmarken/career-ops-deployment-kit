@@ -561,6 +561,13 @@ test('stats step (D131): runs only in the morning, and a non-zero exit is a fail
   assert.ok(!defaultSteps({ dataDir: '/x', date: '2026-11-25', cfg: CFG, run, midday: true }).some((s) => s.name === 'stats'));
 });
 
+test('successSummary (D141): YC results with an unreadable title get their own 🔎 line', () => {
+  const scan = `${SCAN_OUT}YC results to open by hand (title doesn't name the company): Robotics Software Engineer, Actuator Firmware https://www.workatastartup.com/jobs/129361\n`;
+  assert.equal(runFacts({ scan }).ycUnreadable.length, 1);
+  assert.match(successSummary('2026-11-03', { scan, 'tier-new': TIER_OUT }), /🔎 1 YC result to open by hand \(title doesn't name the company\): Robotics Software Engineer, Actuator Firmware https:\/\/www\.workatastartup\.com\/jobs\/129361/);
+  assert.doesNotMatch(successSummary('2026-11-03', { scan: SCAN_OUT, 'tier-new': TIER_OUT }), /YC result/);
+});
+
 test('monthName', () => { assert.equal(monthName('2026-11'), 'November 2026'); assert.equal(monthName('2027-01'), 'January 2027'); });
 
 test('successSummary (D132): new YC leads get a 🔎 line, three named', () => {

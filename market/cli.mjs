@@ -463,6 +463,7 @@ async function serperStep(store, cfg, { force = false } = {}) {
     // YC roles (D132): on a board we read → scanned and graded as usual; otherwise a lead to open by hand.
     if (r.ycBoards.length) console.log(`YC roles found on a job board we read (scanned and graded as usual): ${r.ycBoards.map((b) => `${b.company} — ${b.title} (${b.board})`).join(' · ')}`);
     const problems = r.errors.map((e) => `Serper: ${e}`);
+    if (r.ycUnreadable.length) console.log(`YC results to open by hand (title doesn't name the company): ${r.ycUnreadable.map((u) => `${u.title} ${u.url}`).join(' · ')}`);
     if (r.leads.length) {
       console.log(`YC leads to open by hand (no job board we read): ${r.leads.map(leadLabel).join(' · ')}`);
       const s = await syncCarrying(dataDir, 'leadIds', r.leads.map((l) => l.id));
