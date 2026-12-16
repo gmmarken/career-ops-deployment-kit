@@ -1,7 +1,7 @@
 // YC leads from Google results (D132). Offline: fake search and fake board reads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leadFromResult, isYcJobLink, boardNameGuesses, findLeadBoard, leadKey, normTitle } from './yc-leads.mjs';
+import { leadFromResult, YcTitleError, isYcJobLink, boardNameGuesses, findLeadBoard, leadKey, normTitle } from './yc-leads.mjs';
 import { runDiscovery } from './discover.mjs';
 import { openStore } from './store.mjs';
 import { boardOf } from './record.mjs';
@@ -26,8 +26,37 @@ test('leadFromResult: role, company and batch from Google\'s title; the page its
   // " at " inside the role: the company is what follows the last one.
   assert.deepEqual(Object.values(leadFromResult({ link: CLOSURE.link, title: 'Ops at Scale Lead at Acme (S24)' })).slice(1, 3), ['Ops at Scale Lead', 'Acme']);
   assert.equal(leadFromResult({ link: 'https://jobs.lever.co/acme/1', title: 'x' }), null);
-  // A YC link whose title can't be read is an error, not a guess.
-  assert.throws(() => leadFromResult({ link: CLOSURE.link, title: 'Closure — open roles' }), /doesn't read as "<role> at <company>"/);
+  // A YC link whose title doesn't say which part is the company is an error, not a guess.
+  assert.throws(() => leadFromResult({ link: CLOSURE.link, title: 'Closure — open roles' }), YcTitleError);
+});
+
+test('leadFromResult: the other title shapes Google uses (D141)', () => {
+  const W = 'https://www.workatastartup.com/jobs/110255';
+  const pick = (r) => [r.title, r.company, r.batch];
+  assert.deepEqual(pick(leadFromResult({ link: W, title: 'Kobalt Labs - Software Engineer (Full Stack)' })), ['Software Engineer (Full Stack)', 'Kobalt Labs', null]);
+  assert.deepEqual(pick(leadFromResult({ link: W, title: 'Forward Deployed Engineer - Flair Labs' })), ['Forward Deployed Engineer', 'Flair Labs', null]);
+  assert.deepEqual(pick(leadFromResult({ link: W, title: 'Deployment Strategist – Acme (S24) | Work at a Startup' })), ['Deployment Strategist', 'Acme', 'S24']);
+  // ycombinator.com links name the company: a role alone is enough.
+  const whatnot = leadFromResult({ link: 'https://www.ycombinator.com/companies/whatnot/jobs/9VqjpRG-strategy-operations-manager-senior-manager-commerce', title: 'Strategy & Operations Manager/Senior Manager, Commerce' });
+  assert.deepEqual(pick(whatnot), ['Strategy & Operations Manager/Senior Manager, Commerce', 'Whatnot', null]);
+  // …and settle "A - B" even when both sides read as roles.
+  assert.deepEqual(pick(leadFromResult({ link: 'https://www.ycombinator.com/companies/lead-bank/jobs/abc12-x', title: 'Lead Bank - Operations Lead' })), ['Operations Lead', 'Lead Bank', null]);
+  // Not readable: a role with no company, a tagline, both or neither side a role.
+  for (const title of ['Robotics Software Engineer, Actuator Firmware', 'StackAI: The Enterprise AI Transformation Platform', 'Staff Engineer - Lead Designer', 'Acme - Rocket Co']) {
+    assert.throws(() => leadFromResult({ link: W, title }), (e) => e instanceof YcTitleError && e.title === title && e.url === W, title);
+  }
+});
+
+test('runDiscovery: an unreadable YC title is listed once, never a run failure (D141)', async () => {
+  const store = openStore(':memory:');
+  const cfg = { every_days: 7, max_credits_per_run: 5, max_pages: 1, core_titles: ['deployment strategist'], rotating_titles: [], places: ['New York'] };
+  const bad = { link: 'https://www.workatastartup.com/jobs/129361', title: 'Robotics Software Engineer, Actuator Firmware' };
+  const r1 = await runDiscovery(store, cfg, async () => [bad], { listJobs: notFound });
+  assert.deepEqual(r1.errors, []);
+  assert.deepEqual(r1.ycUnreadable, [{ title: bad.title, url: bad.link }]);
+  const r2 = await runDiscovery(store, cfg, async () => [bad], { listJobs: notFound });
+  assert.deepEqual(r2.errors, []);
+  assert.deepEqual(r2.ycUnreadable, []); // already listed
 });
 
 test('boardNameGuesses: YC slug, run together, hyphenated, without a trailing AI/Labs', () => {
@@ -101,10 +130,11 @@ test('runDiscovery (D132): a failed board check is reported and the role tried a
   assert.equal(ok.leads.length, 1);
 });
 
-test('runDiscovery (D132): an unreadable YC title is reported, the rest still run', async () => {
+test('runDiscovery (D132, D141): an unreadable YC title is listed for the candidate, the rest still run', async () => {
   const store = openStore(':memory:');
   const r = await runDiscovery(store, cfg, ycOnly([{ link: 'https://www.workatastartup.com/jobs/1', title: 'Jobs' }, CLOSURE]), { listJobs: async (b) => notFound(b) });
-  assert.equal(r.errors.length, 1);
+  assert.equal(r.errors.length, 0);
+  assert.equal(r.ycUnreadable.length, 1);
   assert.equal(r.leads.length, 1);
 });
 

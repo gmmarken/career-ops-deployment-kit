@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { buildQueries, boardsFromLinks } from '../extractor/serper.mjs';
 import { urlKey } from './store.mjs';
-import { leadFromResult, leadKey, findLeadBoard } from './yc-leads.mjs';
+import { leadFromResult, leadKey, findLeadBoard, YcTitleError } from './yc-leads.mjs';
 
 export const SOURCE = 'serper';
 export const ROTATE_KEY = 'serper_rotation_next';
@@ -72,17 +72,28 @@ export const discoveryDue = dueEvery;
  * board listing the role is added; otherwise the role is recorded as a lead to open by hand.
  * Returns { searches, credits, found, added: [{board, q}], unreadable: [{board, why}], capped, stopped, errors: [],
  *   leads: [{ id, company, title, url }] (new, board-less), ycBoards: [{ board, company, title }] (YC roles found on a board),
+ *   ycUnreadable: [{ title, url }] (YC results whose title doesn't name the company; each listed once, D141),
  *   rotation: { total, done, nextTitle } }.
  */
+/** Meta key: YC result links already listed as unreadable, so each is listed once (D141). */
+const YC_UNREADABLE_KEY = 'yc_unreadable_listed';
+
 export async function runDiscovery(store, cfg, search, { pause = () => Promise.resolve(), readable = async () => {}, known = new Set(), listJobs = null } = {}) {
-  const out = { searches: 0, credits: 0, found: 0, added: [], unreadable: [], capped: false, stopped: false, errors: [], leads: [], ycBoards: [] };
+  const out = { searches: 0, credits: 0, found: 0, added: [], unreadable: [], capped: false, stopped: false, errors: [], leads: [], ycBoards: [], ycUnreadable: [] };
   const knownRoles = new Set(store.postings().map((p) => leadKey(p.company, p.title)));
   const knownKeys = new Set(store.postings().map((p) => p.url_key));
   const seenLeads = new Set();
+  const unreadableSeen = new Set(JSON.parse(store.getMeta(YC_UNREADABLE_KEY) ?? '[]'));
   // One YC result → a board added, a new lead, or nothing new. Returns true when something is new.
   const handleYc = async (r, q) => {
     let lead;
-    try { lead = leadFromResult(r); } catch (err) { out.errors.push(err.message); return false; }
+    try { lead = leadFromResult(r); } catch (err) {
+      if (!(err instanceof YcTitleError)) { out.errors.push(err.message); return false; }
+      // D141: a title that doesn't say which part is the company is listed once for the candidate to open, not a failure.
+      const k = urlKey(err.url);
+      if (!unreadableSeen.has(k)) { unreadableSeen.add(k); out.ycUnreadable.push({ title: err.title, url: err.url }); }
+      return false;
+    }
     if (!lead) return false;
     const key = leadKey(lead.company, lead.title);
     if (seenLeads.has(key)) return false;
@@ -113,6 +124,7 @@ export async function runDiscovery(store, cfg, search, { pause = () => Promise.r
   let rotDone = 0;
   // Save where the rotation stopped, so the next run picks up from there.
   const finish = (extra = {}) => {
+    store.setMeta(YC_UNREADABLE_KEY, JSON.stringify([...unreadableSeen].slice(-1000)));
     const nextPos = rotTotal ? (from + rotDone) % rotTotal : 0;
     if (rotTotal) store.setMeta(ROTATE_KEY, nextPos);
     const next = rotTotal ? planQueries(cfg, nextPos).find((x) => x.rotating) : null;

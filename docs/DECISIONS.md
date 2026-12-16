@@ -885,3 +885,12 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Context:** monday.com titles a role "Forward Deployed Consultant (Open to Senior Level)". The headline mirrors the posting title, so the note landed under Gabriel's name, which reads as a label he gave himself.
 **Decision:** `headlineFromTitle` drops a bracketed note, or a trailing note after a dash, that names a level or says "open to" ("Senior / Staff", "All Levels", "Open to Mid or Senior"). A level word in the title itself stays. Gabriel's rule: never put such a note in the header.
 **Trade-off:** a real bracketed part of a title that names a level would be dropped too; none seen so far.
+
+## D141 — YC results: read more title shapes; list the rest once instead of failing the run (2026-12-16)
+**Context:** D132 made any YC result whose Google title didn't read as "<role> at <company>" an error. On 2026-12-16 Google returned other shapes ("Kobalt Labs - Software Engineer (Full Stack)", "Forward Deployed Engineer - Flair Labs", a role alone on a ycombinator.com link, a role alone on a Work at a Startup link, a company tagline). Both runs that day were marked FAILED although every job board was read, and because a failed discovery stays due, it would fail every run after. Real problems drowned in the noise.
+**Options:** (A) read the new shapes only, still failing on the rest; (B) list unreadable results for the candidate instead of failing; (C) both.
+**Decision:** Gabriel's call: C.
+- "<role> at <company>" as before. On a ycombinator.com/companies/<slug>/jobs link, the slug names the company: it settles "A - B", and a title with no separator is the role. Otherwise "A - B" counts only when exactly one side has a job-title word (engineer, manager, strategist, lead, operations…).
+- Anything else (a role with no company, a tagline, both or neither side a role) is listed in the morning text as "🔎 N YC result(s) to open by hand", once per link (remembered in the store's meta), and is not a run failure.
+- Every other discovery problem (Serper unreachable, a board that can't be read) still fails the run as before.
+**Trade-off:** the job-title-word rule could mis-split a company whose name has such a word on a title whose role has none; the lead still carries the right link, and a board is only added when it lists the same role (D132).
