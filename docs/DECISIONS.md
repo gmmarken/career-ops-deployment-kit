@@ -894,3 +894,17 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 - Anything else (a role with no company, a tagline, both or neither side a role) is listed in the morning text as "🔎 N YC result(s) to open by hand", once per link (remembered in the store's meta), and is not a run failure.
 - Every other discovery problem (Serper unreachable, a board that can't be read) still fails the run as before.
 **Trade-off:** the job-title-word rule could mis-split a company whose name has such a word on a title whose role has none; the lead still carries the right link, and a board is only added when it lists the same role (D132).
+
+## D142 — Track application outcomes and keep networking moving (2026-12-18)
+
+**Context:** 21 roles were marked Applied with no apply date and no record of how each ended. "Passed" meant both "I passed" and "they passed on me", so nothing could be learned from rejections. The Notion Outreach database already had 15 drafted contacts from Nov 11; none had a last-touch date. Drafts weren't the bottleneck; sending and following up were.
+**Options:** (A) track by hand in Notion only; (B) a daily kit step that fills dates and outcomes, creates "find a person" rows per application and lists what's due in the morning text; (C) B plus finding people automatically.
+**Decision:** B, Gabriel's call ("I like the plan … make the changes"). C is ruled out by the standing rule against LinkedIn scraping: the kit writes LinkedIn search strings for him to paste.
+- Job Postings: **Applied on** (date), **Outcome** (No reply / Auto-reject / After recruiter screen / After hiring manager / After take-home / Final round / Offer), **Referral** (checkbox), and a **Rejected** status. The kit fills Applied on and "No reply" only when empty; everything else is his.
+- The kit fills Applied on with the day it first sees "Applied" (the run is daily, so within a day). Roles already Applied when tracking began are listed in `private/data/outreach-preexisting.json` and keep an empty date: the real date isn't known, and isn't guessed.
+- Outcome "No reply" after 21 days with nothing recorded.
+- Outreach: each new application (applied in the last 14 days, no rows yet) gets two "Find person" rows, due two days later. A "Messaged" row gets one follow-up date 7 days after the last touch; "Followed up" with 10 quiet days becomes "No response". New stages Find person and Followed up join the existing ones; a new **Posting key** column links a row to its role.
+- Morning text: up to 3 due items ("🤝 Networking today"); on the weekly-email day, a scoreboard line.
+**Why:** networking is the likelier way in, and it only works if it happens daily; the morning text is where he already looks. Outcomes need ~25–30 records before they say anything about the CV, so collection starts now.
+**Trade-off:** two more rows per application in the Outreach list, which can grow; the kit doesn't delete or archive anything. Stale rows with an old Next touch show as due until he moves or clears them.
+

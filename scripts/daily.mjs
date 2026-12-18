@@ -282,6 +282,7 @@ export function runFacts(outputs) {
   const packsReady = [...packs.matchAll(/^📦 Prep pack ready: (.+?) · /gm)].map((m) => m[1]);
   const packsQueued = packs.match(/^Prep packs done: .* (\d+) queued$/m);
   const packsPaused = /^Paused: Claude usage limit reached after \d+ of \d+ packs/m.test(packs);
+  const networking = [...String(outputs.outreach ?? '').matchAll(/^🤝 .+$/gm)].map((m) => m[0]);
   const credits = radar.match(/^Serper credits LOW: ([\d,]+) left · about (\d+) a day · about (\d+) days? left/m);
   const graded = [...tier.matchAll(/^\s*\[\d+\/\d+\] (S|A|B|C|Walk-away|Excluded)\s+(.+)$/gm)].map((m) => ({ tier: m[1], role: m[2].trim() }));
   return {
@@ -305,6 +306,7 @@ export function runFacts(outputs) {
     packsReady,
     packsQueued: packsQueued ? Number(packsQueued[1]) : null,
     packsPaused,
+    networking,
     creditsLow: credits ? { left: credits[1], perDay: Number(credits[2]), days: Number(credits[3]) } : null,
   };
 }
@@ -365,6 +367,7 @@ export function successSummary(date, outputs, quiet = {}, { midday = false } = {
   if (f.packsReady.length && !midday) lines.push(`📦 ${f.packsReady.length} prep pack${f.packsReady.length === 1 ? '' : 's'} ready: ${f.packsReady.join('; ')} (Notion → Prep pack)`);
   if (f.packsPaused) lines.push('⏳ Prep packs paused at the Claude usage limit; they continue next run');
   if (f.packsQueued) lines.push(`🗂 ${f.packsQueued} more prep pack${f.packsQueued === 1 ? '' : 's'} queued`);
+  lines.push(...f.networking);
   if (f.weekly) lines.push('📧 Weekly email sent to you');
   if (f.frozen.length) lines.push(`📊 ${f.frozen.map(monthName).join(', ')} market numbers frozen; they won't change now (D131)`);
   const wait = f.waiting + (f.paused?.left ?? 0);
@@ -451,6 +454,8 @@ export function defaultSteps({ dataDir, date, cfg, run = runCommand, icloud = iC
     // After grading, so grading keeps first claim on the Claude plan (D67, D76).
     { name: 'radar', go: async () => { const r = await run(join(KIT_DIR, 'scripts', 'market.sh'), ['radar', '--research', String(cfg.research_per_day)]); return { ok: r.code === 0, out: r.out, sleptMs: r.sleptMs ?? 0 }; } },
     packs,
+    // D142: fill apply dates and outcomes, add "find a person" rows, list today's networking. No AI.
+    { name: 'outreach', go: async () => { const r = await run(join(KIT_DIR, 'scripts', 'outreach.sh'), ['run']); return { ok: r.code === 0, out: r.out, sleptMs: r.sleptMs ?? 0 }; } },
     // D131: refresh this month's market numbers and freeze a month 7 days after it ends (D39). No AI, no network.
     { name: 'stats', go: async () => { const r = await run(join(KIT_DIR, 'scripts', 'market.sh'), ['stats']); return { ok: r.code === 0, out: r.out, sleptMs: r.sleptMs ?? 0 }; } },
     ...(isWeeklyDay(date, cfg.weekly_email.day) ? [{ name: 'weekly-email', go: async () => ({ ok: true, out: await weekly({ dataDir, cfg }) }) }] : []),

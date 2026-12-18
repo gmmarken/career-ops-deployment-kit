@@ -3,12 +3,14 @@
 // never touched again. Company Radar's editable fields are read back (D26).
 
 import { JOBS_V7 } from '../packs/notion.mjs';
+import { JOBS_V8 } from '../outreach/track.mjs';
 
 const opts = (names, color = 'default') => ({ options: names.map((name) => ({ name, color: typeof color === 'function' ? color(name) : color })) });
 const tierColor = { S: 'purple', A: 'blue', B: 'green', C: 'gray', Excluded: 'red', 'Walk-away': 'brown' };
 
 // 'Lead' (D132): a YC role found through Google with no job board we read; not graded.
-export const STATUS_OPTIONS = ['Lead', 'To review', 'Interested', 'Applied', 'Interviewing', 'Offer', 'Passed', 'Closed'];
+// D142: 'Passed' is your call not to apply; 'Rejected' is the company's no.
+export const STATUS_OPTIONS = ['Lead', 'To review', 'Interested', 'Applied', 'Interviewing', 'Offer', 'Passed', 'Rejected', 'Closed'];
 export const COMPANY_STATUS = ['exceptional', 'strong', 'not_strong', 'unknown'];
 
 export const RADAR_TITLE = 'Company Radar';
@@ -86,6 +88,7 @@ export function jobsProperties(radarDataSourceId) {
     Favorite: { checkbox: {} },
     Notes: { rich_text: {} },
     ...JOBS_V7,
+    ...JOBS_V8,
   };
 }
 
