@@ -171,11 +171,11 @@ test('default steps: non-zero exit from scan/tier-new is a failure; backup write
   const steps = defaultSteps({ dataDir: d, date: '2026-11-03', cfg: CFG, run, icloud: () => '/Users/me/Documents' });
   const results = [];
   for (const s of steps) results.push(await s.go());
-  assert.deepEqual(calls, [['market.sh', 'scan'], ['tier-new.sh', '--limit', '30', '--per-company', '5'], ['market.sh', 'radar', '--research', '10'], ['packs.sh', 'build'], ['market.sh', 'stats']]);
-  assert.deepEqual(results.map((r) => r.ok), [false, true, true, true, true, true]);
+  assert.deepEqual(calls, [['market.sh', 'scan'], ['tier-new.sh', '--limit', '30', '--per-company', '5'], ['market.sh', 'radar', '--research', '10'], ['packs.sh', 'build'], ['outreach.sh', 'run'], ['market.sh', 'stats']]);
+  assert.deepEqual(results.map((r) => r.ok), [false, true, true, true, true, true, true]);
   assert.ok(existsSync(join(d, 'backups', 'market-2026-11-03.db')));
   assert.deepEqual(readdirSync(join(d, 'backups')), ['market-2026-11-03.db']);
-  assert.match(results[5].out, /dated backups reach iCloud through the synced \/Users\/me\/Documents folder/);
+  assert.match(results.at(-1).out, /dated backups reach iCloud through the synced \/Users\/me\/Documents folder/);
 });
 
 test('backup step fails (and so is reported) when the folder is not iCloud-synced', async () => {
@@ -283,8 +283,8 @@ test('weekly email: only on its day, sent with what the week found; a send failu
   assert.equal(isWeeklyDay('2026-11-08', 'Sunday'), true);
   assert.equal(isWeeklyDay('2026-11-09', 'Sunday'), false);
   const names = (date) => defaultSteps({ dataDir: '/x', date, cfg: CFG, run: async () => ({ code: 0, out: '' }), weekly: async () => 'weekly: sent "x"\n' }).map((s) => s.name);
-  assert.deepEqual(names('2026-11-08'), ['scan', 'tier-new', 'radar', 'packs', 'stats', 'weekly-email', 'backup']);
-  assert.deepEqual(names('2026-11-09'), ['scan', 'tier-new', 'radar', 'packs', 'stats', 'backup']);
+  assert.deepEqual(names('2026-11-08'), ['scan', 'tier-new', 'radar', 'packs', 'outreach', 'stats', 'weekly-email', 'backup']);
+  assert.deepEqual(names('2026-11-09'), ['scan', 'tier-new', 'radar', 'packs', 'outreach', 'stats', 'backup']);
 
   const d = mkdtempSync(join(tmpdir(), 'weekly-'));
   mkdirSync(join(d, 'data'));
@@ -575,4 +575,12 @@ test('successSummary (D132): new YC leads get a 🔎 line, three named', () => {
   assert.equal(runFacts({ scan }).ycLeads.length, 4);
   assert.match(successSummary('2026-11-03', { scan, 'tier-new': TIER_OUT }), /🔎 4 YC leads to open by hand \(Notion, Status "Lead"\): Closure — Founding Deployment Strategist; A — x; B — y, \+1 more/);
   assert.doesNotMatch(successSummary('2026-11-03', { scan: SCAN_OUT, 'tier-new': TIER_OUT }), /YC lead/);
+});
+
+test('networking lines from the outreach step reach the morning text (D142)', () => {
+  const out = 'Applied on: filled for 1 role(s) marked Applied today\n🤝 Networking today (2 due): hiring manager / team lead at Acme (Acme): find a person · Peter (Erebor): follow up\n';
+  const s = successSummary('2026-12-19', { scan: SCAN_OUT, 'tier-new': TIER_OUT, outreach: out });
+  assert.match(s, /🤝 Networking today \(2 due\): .*Erebor\): follow up/);
+  assert.doesNotMatch(s, /Applied on: filled/);
+  assert.doesNotMatch(successSummary('2026-12-19', { scan: SCAN_OUT, 'tier-new': TIER_OUT }), /🤝/);
 });
