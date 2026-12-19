@@ -149,38 +149,15 @@ export async function fetchPosting(url) {
   if (ats === 'greenhouse') {
     return fromGreenhouse(board, id, await getJson(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(board)}/jobs/${encodeURIComponent(id)}?pay_transparency=true`), url);
   }
-  if (ats === 'rippling') return fromRippling(await getPage(`https://ats.rippling.com/${encodeURIComponent(board)}/jobs/${encodeURIComponent(id)}`), url);
+  if (ats === 'rippling') return fromRippling(await getJson(`${RIPPLING_API}/${encodeURIComponent(board)}/jobs/${encodeURIComponent(id)}`), url);
   return fromLever(board, id, await getJson(`https://api.lever.co/v0/postings/${encodeURIComponent(board)}/${encodeURIComponent(id)}`), url);
 }
 
-// --- Rippling (D60): no public JSON API, so read the data its public pages carry -------
+// --- Rippling (D60, D143): its official public job-board API. Its public pages carried the same
+// data until 2026-12-18, when Cloudflare's bot check started answering the kit's requests with 403.
 
 export const USER_AGENT = 'career-ops-deployment-kit (personal job search; github.com/gmmarken/career-ops-deployment-kit)';
-
-async function getPage(url, timeoutMs = TIMEOUT_MS) {
-  let res;
-  try {
-    res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { 'user-agent': USER_AGENT } });
-  } catch (err) {
-    throw new Error(`Could not reach ${url}: ${err.message}`);
-  }
-  if (!res.ok) throw new Error(`${url} returned HTTP ${res.status}. The posting may be closed, or the board name is wrong.`);
-  // A board that now sends you to another site (e.g. Rippling's own jobs moved to rippling.com/careers) is gone
-  // from this board: treated as "not found", so it's retired after 3 runs like any other (D107).
-  if (res.redirected && new URL(res.url).hostname !== new URL(url).hostname) {
-    throw new Error(`${url} returned HTTP 404 (treated as not found: it now redirects to ${res.url}, which isn't a job board the kit reads).`);
-  }
-  return res.text();
-}
-
-/** The page data a Rippling page carries (Next.js __NEXT_DATA__). */
-export function ripplingPageData(html, what = 'Rippling page') {
-  const m = String(html).match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
-  if (!m) throw new Error(`${what} has no page data. Rippling may have changed its pages.`);
-  try { return JSON.parse(m[1]).props?.pageProps ?? {}; } catch (e) { throw new Error(`${what}: page data is not valid JSON (${e.message}).`); }
-}
-
-const RIPPLING_WORKPLACE = { ON_SITE: 'onsite', HYBRID: 'hybrid', REMOTE: 'remote' };
+export const RIPPLING_API = 'https://api.rippling.com/platform/api/ats/v1/board';
 
 const RIPPLING_FREQ = { YEAR: 'year', MONTH: 'month', HOUR: 'hour' };
 const RIPPLING_NYC = /new york|nyc|brooklyn|manhattan/i;
@@ -213,9 +190,8 @@ export function ripplingPay(details, what) {
   return pay;
 }
 
-/** A Rippling job page → hard facts + JD text. */
-export function fromRippling(html, url) {
-  const job = ripplingPageData(html, url).apiData?.jobPost;
+/** A Rippling job (the API's job detail) → hard facts + JD text. */
+export function fromRippling(job, url) {
   if (!job?.name) throw new Error(`${url} has no job on it. The posting may be closed.`);
   const locations = (job.workLocations || []).map(String).filter(Boolean);
   return {
@@ -231,29 +207,23 @@ export function fromRippling(html, url) {
   };
 }
 
-/** One page of a Rippling board → { items, totalPages }. */
-export function ripplingBoardPage(board, html) {
-  const q = (ripplingPageData(html, `Rippling board "${board}"`).dehydratedState?.queries || []).find((x) => x.queryKey?.[2] === 'job-posts');
-  const data = q?.state?.data;
-  if (!Array.isArray(data?.items) || !Number.isInteger(data?.totalPages)) throw new Error(`Rippling board "${board}" page has no job list. Rippling may have changed its pages.`);
-  const items = data.items.map((j) => ({
-    url: j.url, source: 'rippling', title: j.name, company: board,
-    locations: (j.locations || []).map((l) => l?.name).filter(Boolean),
-    workplace: RIPPLING_WORKPLACE[j.locations?.[0]?.workplaceType] ?? 'unclear',
-    posted_at: null, pay: null, equity_offered: null, pay_conflict: null,
-  }));
-  return { items, totalPages: data.totalPages };
-}
-
-async function ripplingBoard(board) {
-  const all = [];
-  let total = 1;
-  for (let page = 0; page < total; page++) {
-    const r = ripplingBoardPage(board, await getPage(`https://ats.rippling.com/${encodeURIComponent(board)}/jobs?page=${page}`, BOARD_TIMEOUT_MS));
-    total = r.totalPages;
-    all.push(...r.items);
+/**
+ * A Rippling board's job list (the API: one item per job and location) → postings, one per job,
+ * with all its locations. The list carries no pay, posted date or workplace type; tiering reads
+ * those from the job itself.
+ */
+export function ripplingBoard(board, payload) {
+  if (!Array.isArray(payload)) throw new Error(`Rippling board "${board}" returned no job list. Rippling may have changed its API.`);
+  const byJob = new Map();
+  for (const j of payload) {
+    if (!j?.uuid || !j.name || !j.url) throw new Error(`Rippling board "${board}" has a job in a format the kit doesn't read: ${JSON.stringify(j).slice(0, 200)}`);
+    const loc = j.workLocation?.label ?? j.workLocation?.id ?? null;
+    const seen = byJob.get(j.uuid);
+    if (seen) { if (loc && !seen.locations.includes(loc)) seen.locations.push(loc); continue; }
+    byJob.set(j.uuid, { url: j.url, source: 'rippling', title: j.name, company: board, locations: loc ? [loc] : [], workplace: 'unclear', posted_at: null, pay: null, equity_offered: null, pay_conflict: null });
   }
-  return all;
+  for (const p of byJob.values()) if (p.locations.length && p.locations.every((l) => /remote/i.test(l))) p.workplace = 'remote';
+  return [...byJob.values()];
 }
 
 // --- Whole-board listings (D41): every open posting, hard facts only, no AI -----------
@@ -291,6 +261,6 @@ export async function listBoard(boardKey) {
   if (ats === 'ashby') return ashbyBoard(board, await getJson(`https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(board)}?includeCompensation=true`, BOARD_TIMEOUT_MS));
   if (ats === 'greenhouse') return greenhouseBoard(board, await getJson(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(board)}/jobs`, BOARD_TIMEOUT_MS));
   if (ats === 'lever') return leverBoard(board, await getJson(`https://api.lever.co/v0/postings/${encodeURIComponent(board)}?mode=json`, BOARD_TIMEOUT_MS));
-  if (ats === 'rippling') return ripplingBoard(board);
+  if (ats === 'rippling') return ripplingBoard(board, await getJson(`${RIPPLING_API}/${encodeURIComponent(board)}/jobs`, BOARD_TIMEOUT_MS));
   throw new Error(`No board reader for "${ats}" yet (${boardKey}). Supported: ashby, greenhouse, lever, rippling.`);
 }

@@ -908,3 +908,11 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Why:** networking is the likelier way in, and it only works if it happens daily; the morning text is where he already looks. Outcomes need ~25–30 records before they say anything about the CV, so collection starts now.
 **Trade-off:** two more rows per application in the Outreach list, which can grow; the kit doesn't delete or archive anything. Stale rows with an old Next touch show as due until he moves or clears them.
 
+## D143 — Read Rippling through its official job-board API (2026-12-19)
+
+**Context:** D60 read Rippling from the data its public pages carry, because no public API was known. From 2026-12-18 Cloudflare's bot check ("Just a moment…", `cf-mitigated: challenge`) answered those page requests with 403, on a different subset each run: 71 of the Rippling boards failed on 2026-12-19 and the scan was marked FAILED both days. Job pages were blocked too, so a Rippling role couldn't be graded.
+**Options:** (A) switch to Rippling's official public job-board API (`api.rippling.com/platform/api/ats/v1/board/<slug>/jobs` and `…/jobs/<id>`); (B) get past the bot check (browser emulation); (C) drop Rippling.
+**Decision:** A, Gabriel's call ("Fix both"). B means working around a site's bot protection, which the kit doesn't do; C loses ~1,200 jobs across 89 boards, including a New York Deployment Strategist role at Pace.
+**How it reads:** the board list gives one item per job and location (merged into one posting per job); it has no pay, posted date or workplace type, so those stay null until tiering reads the job, which has all of them. Job links are the same as before, so stored postings keep their keys. A board that doesn't exist answers 404 and is retired after 3 runs as before (D107).
+**Trade-off:** the scan no longer knows a Rippling job's on-site/hybrid type from the list ("unclear" unless every location says remote); tiering still reads it from the job description.
+
