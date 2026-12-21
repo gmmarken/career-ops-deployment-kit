@@ -67,9 +67,10 @@ function rowsFor(job, today) {
 /**
  * Today's changes. jobs: [{id, role, company, family, key, status, appliedOn, outcome, packFolder}];
  * outreach: [{id, person, company, stage, lastTouch, nextTouch, postingKey}]. Nothing a person
- * entered is overwritten: dates and outcomes are filled only when empty.
+ * entered is overwritten: dates and outcomes are filled only when empty. findPeople: false makes no
+ * "Find person" rows from applications (D144); everything else still runs.
  */
-export function plan({ jobs, outreach, today }) {
+export function plan({ jobs, outreach, today, findPeople = true }) {
   const appliedOn = []; const noReply = []; const create = []; const nextTouch = []; const noResponse = [];
   const keysWithRows = new Set(outreach.map((o) => o.postingKey).filter(Boolean));
   for (const j of jobs) {
@@ -80,7 +81,7 @@ export function plan({ jobs, outreach, today }) {
     if (!j.appliedOn && applied) appliedOn.push({ id: j.id, date: applied });
     if (!applied) continue;
     if (!j.outcome && applied <= addDays(today, -NO_REPLY_DAYS)) noReply.push({ id: j.id });
-    if (j.key && !keysWithRows.has(j.key) && applied >= addDays(today, -NEW_ROWS_WITHIN)) create.push(...rowsFor({ ...j, appliedOn: applied }, today));
+    if (findPeople && j.key && !keysWithRows.has(j.key) && applied >= addDays(today, -NEW_ROWS_WITHIN)) create.push(...rowsFor({ ...j, appliedOn: applied }, today));
   }
   for (const o of outreach) {
     if (o.stage === STAGE.sent && o.lastTouch && !o.nextTouch) nextTouch.push({ id: o.id, date: addDays(o.lastTouch, FOLLOW_UP_DAYS) });

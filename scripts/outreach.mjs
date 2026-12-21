@@ -3,6 +3,7 @@
 //          and the Outreach stages; record which roles were already Applied (their date isn't known)
 //   run    today's changes (see outreach/track.mjs); the daily morning run calls this
 // Needs outreach_data_source_id in private/config/notion.json. Never contacts anyone.
+// Optional there: "outreach_rows_from_applications": false stops the "Find person" rows for new applications (D144).
 import { join } from 'node:path';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createClient, readToken, readProp, select, date, text, title } from '../notion/client.mjs';
@@ -56,6 +57,8 @@ async function run(client, cfg, today, { dryRun = false } = {}) {
   if (!existsSync(preexistingPath)) throw new Error(`Run scripts/outreach.sh setup first (${preexistingPath} is missing).`);
   const pre = new Set(JSON.parse(readFileSync(preexistingPath, 'utf8')).keys);
   const oid = outreachId(cfg);
+  const findPeople = cfg.outreach_rows_from_applications ?? true;
+  if (typeof findPeople !== 'boolean') throw new Error('private/config/notion.json: outreach_rows_from_applications must be true or false.');
   const pages = await client.queryAll(cfg.jobs_data_source_id, { filter: { or: [APPLIED, REJECTED, 'Interviewing', 'Offer'].map((s) => ({ property: 'Status', select: { equals: s } })) } });
   const companyName = new Map();
   const store = openStore(join(dataDir, 'data', 'market.db'));
@@ -77,8 +80,8 @@ async function run(client, cfg, today, { dryRun = false } = {}) {
     }
   } finally { store.close(); }
   const outreach = (await client.queryAll(oid)).map((pg) => ({ id: pg.id, person: readProp(pg.properties.Person), company: readProp(pg.properties.Company), stage: readProp(pg.properties.Stage), lastTouch: readProp(pg.properties['Last touch']), nextTouch: readProp(pg.properties['Next touch']), postingKey: readProp(pg.properties['Posting key']) }));
-  for (const j of jobs) if (j.status === APPLIED && !j.backfilled && !j.company) throw new Error(`Job Postings row "${j.role}" (${j.key}) has no Company; can't make its outreach rows.`);
-  const p = plan({ jobs, outreach, today });
+  if (findPeople) for (const j of jobs) if (j.status === APPLIED && !j.backfilled && !j.company) throw new Error(`Job Postings row "${j.role}" (${j.key}) has no Company; can't make its outreach rows.`);
+  const p = plan({ jobs, outreach, today, findPeople });
   if (!dryRun) {
     for (const a of p.appliedOn) await client.api(`pages/${a.id}`, 'PATCH', { properties: { 'Applied on': date(a.date) } });
     for (const n of p.noReply) await client.api(`pages/${n.id}`, 'PATCH', { properties: { Outcome: select('No reply') } });
@@ -93,6 +96,7 @@ async function run(client, cfg, today, { dryRun = false } = {}) {
   }
   const weekly = isWeeklyDay(today, loadConfig(dataDir).weekly_email.day);
   for (const line of report(p, weekly ? scoreboard({ jobs, outreach, today }) : null)) console.log(line);
+  if (!findPeople) console.log('"Find person" rows from applications are off (outreach_rows_from_applications in notion.json)');
   if (dryRun) console.log('(dry run: nothing written to Notion)');
 }
 

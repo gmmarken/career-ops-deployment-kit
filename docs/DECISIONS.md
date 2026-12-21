@@ -916,3 +916,9 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **How it reads:** the board list gives one item per job and location (merged into one posting per job); it has no pay, posted date or workplace type, so those stay null until tiering reads the job, which has all of them. Job links are the same as before, so stored postings keep their keys. A board that doesn't exist answers 404 and is retired after 3 runs as before (D107).
 **Trade-off:** the scan no longer knows a Rippling job's on-site/hybrid type from the list ("unclear" unless every location says remote); tiering still reads it from the job description.
 
+## D144 — A switch for outreach rows from applications (2026-12-20)
+
+**Context:** D142 adds two "Find person" rows for every new application. Gabriel is moving to company-first outreach (a chosen list of companies, messages prepared ahead and sent in a batch), and a day of nine applications would add 18 rows competing with that list.
+**Options:** (A) an on/off setting; (B) remove the feature; (C) keep the rows and ignore them.
+**Decision:** A. Gabriel chose to focus on one outreach track; the setting keeps the default behavior for anyone else using the kit and lets him turn it back on.
+**Trade-off:** while it's off, applying creates no reminder to contact someone there. Turned back on, applications from the last 14 days get their rows (D142's window).
