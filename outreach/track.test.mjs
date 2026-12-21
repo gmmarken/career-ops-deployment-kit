@@ -16,6 +16,15 @@ test('a role newly marked Applied gets today as its apply date and two "find a p
   assert.equal(p.due.length, 0, 'not due until two days later');
 });
 
+test('findPeople off (D144): no rows from applications; dates, outcomes and follow-ups still run', () => {
+  const old = job({ id: 'j2', key: 'k2', appliedOn: addDays(today, -NO_REPLY_DAYS) });
+  const p = plan({ jobs: [job({}), old], outreach: [{ id: 'o1', stage: 'Messaged', lastTouch: today, nextTouch: null }], today, findPeople: false });
+  assert.equal(p.create.length, 0);
+  assert.deepEqual(p.appliedOn, [{ id: 'j1', date: today }]);
+  assert.deepEqual(p.noReply, [{ id: 'j2' }]);
+  assert.equal(p.nextTouch.length, 1);
+});
+
 test('roles Applied before tracking began get no guessed date and no rows', () => {
   const p = plan({ jobs: [job({ backfilled: true })], outreach: [], today });
   assert.equal(p.appliedOn.length, 0);
