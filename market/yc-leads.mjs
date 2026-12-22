@@ -35,7 +35,7 @@ const nameFromSlug = (slug) => slug.replace(/-\d+$/, '').split('-').map((w) => w
 /**
  * A lead from one search result, or null when the link isn't a YC job page.
  * Google titles come in several shapes (D132, D141):
- *   "Founding Deployment Strategist at Closure (W25)", "Deployment Strategist at Encord | Y Combinator",
+ *   "Founding Deployment Strategist at Fernhill (W25)", "Deployment Strategist at Encord | Y Combinator",
  *   "Kobalt Labs - Software Engineer (Full Stack)", "Forward Deployed Engineer - Flair Labs",
  *   and on ycombinator.com/companies/<slug>/jobs/… the role alone (the company is in the link).
  * Throws YcTitleError when the title doesn't say which part is the company (a role alone on a
@@ -129,5 +129,5 @@ export async function findLeadBoard(lead, listJobs) {
   return { board: null, boardsWithoutRole };
 }
 
-/** "Closure — Founding Deployment Strategist" for the morning text. */
+/** "Fernhill — Founding Deployment Strategist" for the morning text. */
 export const leadLabel = (l) => `${l.company} — ${l.title}`;

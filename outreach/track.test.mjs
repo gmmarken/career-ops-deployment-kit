@@ -6,13 +6,13 @@ const today = '2026-12-19';
 const job = (o) => ({ id: 'j1', role: 'Deployment Strategist', company: 'Acme', family: 'deployment_ai_strategist', key: 'k1', status: 'Applied', appliedOn: null, outcome: null, packFolder: null, backfilled: false, ...o });
 
 test('a role newly marked Applied gets today as its apply date and two "find a person" rows', () => {
-  const p = plan({ jobs: [job({ packFolder: '/packs/acme' })], outreach: [], today });
+  const p = plan({ jobs: [job({ packFolder: '/packs/acme' })], outreach: [], today, warmPaths: ['Initech'] });
   assert.deepEqual(p.appliedOn, [{ id: 'j1', date: today }]);
   assert.equal(p.create.length, 2);
   assert.ok(p.create.every((r) => r.stage === 'Find person' && r.postingKey === 'k1' && r.nextTouch === addDays(today, 2)));
   assert.match(p.create[0].notes, /"Acme" deployment/);
   assert.match(p.create[0].notes, /\/packs\/acme\/outreach\.md/);
-  assert.match(p.create[0].notes, /"Acme" Slalom/);
+  assert.match(p.create[0].notes, /"Acme" Initech/);
   assert.equal(p.due.length, 0, 'not due until two days later');
 });
 
@@ -85,8 +85,16 @@ test('report says when there is nothing to do, and shows the weekly scoreboard',
 });
 
 test('LinkedIn search strings quote the company and multi-word terms', () => {
-  const t = searchTerms('Reflection AI', 'deployment_ai_strategist');
-  assert.deepEqual(t.team, ['"Reflection AI" deployment', '"Reflection AI" "forward deployed"', '"Reflection AI" solutions']);
-  assert.ok(t.warm.includes('"Reflection AI" "H&R Block"'));
+  const t = searchTerms('Acme AI', 'deployment_ai_strategist', ['Example & Co', 'Example University', 'Initech']);
+  assert.deepEqual(t.team, ['"Acme AI" deployment', '"Acme AI" "forward deployed"', '"Acme AI" solutions']);
+  assert.deepEqual(t.warm, ['"Acme AI" "Example & Co"', '"Acme AI" "Example University"', '"Acme AI" Initech']);
+  assert.deepEqual(searchTerms('Acme AI', 'chief_of_staff').warm, []);
   assert.equal(searchTerms('Acme', 'chief_of_staff').team[0], '"Acme" "chief of staff"');
+});
+
+test('warm paths come from settings; none set means no warm-path line', () => {
+  const withPaths = plan({ jobs: [job({})], outreach: [], today, warmPaths: ['Initech'] });
+  assert.ok(withPaths.create.some((r) => /Warm paths first \(LinkedIn search\): .*Initech/.test(r.notes)));
+  const none = plan({ jobs: [job({})], outreach: [], today, warmPaths: [] });
+  assert.ok(none.create.length > 0 && none.create.every((r) => !/Warm paths/.test(r.notes)));
 });

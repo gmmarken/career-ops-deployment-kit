@@ -40,27 +40,26 @@ const FAMILY_WORDS = {
   bizops_so: ['strategy operations', 'bizops', 'business operations'],
   chief_of_staff: ['chief of staff', 'founder', 'CEO'],
 };
-export const WARM_PATHS = ['Slalom', 'University of Washington', 'Seattle University', 'H&R Block'];
 
 /** LinkedIn search strings for one company, to paste by hand (the kit never opens LinkedIn). */
-export function searchTerms(company, family) {
+export function searchTerms(company, family, warmPaths = []) {
   const q = `"${company}"`;
   const words = FAMILY_WORDS[family] ?? ['strategy', 'operations'];
   return {
     team: words.map((w) => `${q} ${/\s/.test(w) ? `"${w}"` : w}`),
     recruiter: `${q} recruiter`,
-    warm: WARM_PATHS.map((w) => `${q} ${/\s|&/.test(w) ? `"${w}"` : w}`),
+    warm: warmPaths.map((w) => `${q} ${/\s|&/.test(w) ? `"${w}"` : w}`),
   };
 }
 
-function rowsFor(job, today) {
-  const t = searchTerms(job.company, job.family);
+function rowsFor(job, today, warmPaths) {
+  const t = searchTerms(job.company, job.family, warmPaths);
   const why = `Applied ${job.appliedOn} to ${job.role}.`;
   const drafts = job.packFolder ? ` Note drafts: ${job.packFolder}/outreach.md.` : '';
-  const warm = `Warm paths first (LinkedIn search): ${t.warm.join(' · ')}`;
+  const warm = t.warm.length ? `\nWarm paths first (LinkedIn search): ${t.warm.join(' · ')}` : '';
   return [
-    { person: `Find: hiring manager / team lead at ${job.company}`, type: 'Ops / hiring manager', notes: `LinkedIn search: ${t.team.join(' · ')}.${drafts}\n${warm}` },
-    { person: `Find: peer on the team at ${job.company}`, type: 'Team peer', notes: `LinkedIn search: ${t.team[0]} · ${t.recruiter}.${drafts}\n${warm}` },
+    { person: `Find: hiring manager / team lead at ${job.company}`, type: 'Ops / hiring manager', notes: `LinkedIn search: ${t.team.join(' · ')}.${drafts}${warm}` },
+    { person: `Find: peer on the team at ${job.company}`, type: 'Team peer', notes: `LinkedIn search: ${t.team[0]} · ${t.recruiter}.${drafts}${warm}` },
   ].map((r) => ({ ...r, company: job.company, postingKey: job.key, stage: STAGE.find, whyNow: why, nextTouch: addDays(today, 2) }));
 }
 
@@ -70,7 +69,7 @@ function rowsFor(job, today) {
  * entered is overwritten: dates and outcomes are filled only when empty. findPeople: false makes no
  * "Find person" rows from applications (D144); everything else still runs.
  */
-export function plan({ jobs, outreach, today, findPeople = true }) {
+export function plan({ jobs, outreach, today, findPeople = true, warmPaths = [] }) {
   const appliedOn = []; const noReply = []; const create = []; const nextTouch = []; const noResponse = [];
   const keysWithRows = new Set(outreach.map((o) => o.postingKey).filter(Boolean));
   for (const j of jobs) {
@@ -81,7 +80,7 @@ export function plan({ jobs, outreach, today, findPeople = true }) {
     if (!j.appliedOn && applied) appliedOn.push({ id: j.id, date: applied });
     if (!applied) continue;
     if (!j.outcome && applied <= addDays(today, -NO_REPLY_DAYS)) noReply.push({ id: j.id });
-    if (findPeople && j.key && !keysWithRows.has(j.key) && applied >= addDays(today, -NEW_ROWS_WITHIN)) create.push(...rowsFor({ ...j, appliedOn: applied }, today));
+    if (findPeople && j.key && !keysWithRows.has(j.key) && applied >= addDays(today, -NEW_ROWS_WITHIN)) create.push(...rowsFor({ ...j, appliedOn: applied }, today, warmPaths));
   }
   for (const o of outreach) {
     if (o.stage === STAGE.sent && o.lastTouch && !o.nextTouch) nextTouch.push({ id: o.id, date: addDays(o.lastTouch, FOLLOW_UP_DAYS) });

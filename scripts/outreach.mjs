@@ -4,6 +4,7 @@
 //   run    today's changes (see outreach/track.mjs); the daily morning run calls this
 // Needs outreach_data_source_id in private/config/notion.json. Never contacts anyone.
 // Optional there: "outreach_rows_from_applications": false stops the "Find person" rows for new applications (D144).
+// While those rows are on, "outreach_warm_paths" (a list of schools and employers to search for) is required (D145).
 import { join } from 'node:path';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createClient, readToken, readProp, select, date, text, title } from '../notion/client.mjs';
@@ -59,6 +60,8 @@ async function run(client, cfg, today, { dryRun = false } = {}) {
   const oid = outreachId(cfg);
   const findPeople = cfg.outreach_rows_from_applications ?? true;
   if (typeof findPeople !== 'boolean') throw new Error('private/config/notion.json: outreach_rows_from_applications must be true or false.');
+  const warmPaths = cfg.outreach_warm_paths;
+  if (findPeople && !(Array.isArray(warmPaths) && warmPaths.every((w) => typeof w === 'string' && w.trim()))) throw new Error('private/config/notion.json: outreach_warm_paths must be a list of schools and employers to search LinkedIn for, e.g. ["Example University", "Example Inc"]; use [] for none.');
   const pages = await client.queryAll(cfg.jobs_data_source_id, { filter: { or: [APPLIED, REJECTED, 'Interviewing', 'Offer'].map((s) => ({ property: 'Status', select: { equals: s } })) } });
   const companyName = new Map();
   const store = openStore(join(dataDir, 'data', 'market.db'));
@@ -81,7 +84,7 @@ async function run(client, cfg, today, { dryRun = false } = {}) {
   } finally { store.close(); }
   const outreach = (await client.queryAll(oid)).map((pg) => ({ id: pg.id, person: readProp(pg.properties.Person), company: readProp(pg.properties.Company), stage: readProp(pg.properties.Stage), lastTouch: readProp(pg.properties['Last touch']), nextTouch: readProp(pg.properties['Next touch']), postingKey: readProp(pg.properties['Posting key']) }));
   if (findPeople) for (const j of jobs) if (j.status === APPLIED && !j.backfilled && !j.company) throw new Error(`Job Postings row "${j.role}" (${j.key}) has no Company; can't make its outreach rows.`);
-  const p = plan({ jobs, outreach, today, findPeople });
+  const p = plan({ jobs, outreach, today, findPeople, warmPaths });
   if (!dryRun) {
     for (const a of p.appliedOn) await client.api(`pages/${a.id}`, 'PATCH', { properties: { 'Applied on': date(a.date) } });
     for (const n of p.noReply) await client.api(`pages/${n.id}`, 'PATCH', { properties: { Outcome: select('No reply') } });

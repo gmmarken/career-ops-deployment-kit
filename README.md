@@ -1,19 +1,17 @@
 # career-ops-deployment-kit
 
-**A deployment layer for [career-ops](https://github.com/santifer/career-ops): the open-source AI job search agent, configured and extended for one demanding user.**
+**A deployment layer for [career-ops](https://github.com/santifer/career-ops): the open-source AI job search agent, extended with more sources, tested grading rules and a market database.**
 
 > Status: shipped 2026-11-20, and running every day since 2026-11-03 (7 AM and 1 PM). All nine phases are done except offering the Form D reader back to career-ops, which is drafted but not yet sent. See the [roadmap](docs/ROADMAP.md).
 
-![Demo: install, then the tier engine grading two example roles](docs/img/demo.gif)
-
 ## Why this exists
 
-I'm searching for customer- and strategy-facing AI deployment roles (Deployment Strategist, Forward Deployed PM, AI Strategist, BizOps/S&O, Chief of Staff) at AI-native and frontier tech companies in New York. That search has two problems:
+Customer- and strategy-facing roles at AI companies are hard to track, for two reasons:
 
 - **Recall.** There's no standard title. The right role might be called "Deployment Strategist," "AI Transformation," or "Forward Deployed PM," and many live only on a company's own job board or at a company that raised money last week.
 - **Precision.** Titles mislead. A "Forward Deployed" role can be a software engineering job; a "Deployment" PM can be internal inference infrastructure; a BizOps role can be back-office or quota-carrying.
 
-Rather than build a job search tool from scratch, I built on career-ops. I started from its formats for describing a candidate and their rules, and I use its CV-to-PDF rendering, its fact gate (every number and claim in a document is checked against the CV) and its ATS keyword checks. Everything else here is my own layer: sources it doesn't read, a market database, my judgment encoded as tested rules, and delivery that fits how I actually work.
+Rather than build a job search tool from scratch, I built on career-ops. I started from its formats for describing a candidate and their rules, and I use its CV-to-PDF rendering, its fact gate (every number and claim in a document is checked against the CV) and its ATS keyword checks. Everything else here is my own layer: sources it doesn't read, a market database, one person's judgment written down as tested rules, and delivery through the tools they already use.
 
 It's also the deployment job in miniature: take a general platform, configure it for one customer's workflow, extend it where it falls short, measure whether it works, and iterate.
 
@@ -28,22 +26,21 @@ It's also the deployment job in miniature: take a general platform, configure it
 | **Company Radar** | Researches newly funded NYC companies and scores how likely they are to need deployment roles |
 | **Delivery** | Notion databases for triage, a text for every new top role, a daily summary text, a Sunday email of newly funded companies |
 | **Prep packs** | A tailored CV, cover letter, interview prep and outreach drafts for top roles, paced, with every line checked against the CV; nothing is ever sent |
-| **Quality** | 364 tests, a setup check, and an accuracy check against real roles I've labeled, re-run after rule changes |
+| **Quality** | 400+ tests, a setup check, and an accuracy check against hand-labeled real roles, re-run after rule changes |
 
 How the pieces fit: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Results so far
 
-From the first daily run on 2026-11-03 to 2026-11-20:
+From the first daily run on 2026-11-03 to 2026-12-22:
 
 | | |
 |---|---|
-| Job postings tracked | **55,082** from **496** company job boards plus investor portfolio boards (7,912 in New York) |
-| Roles graded by the tier engine | **580**: 63 S · 107 A · 76 B · 242 C · 92 excluded or below the walk-away pay |
-| Funding signals | **3,015** SEC Form D filings screened and **236** funding rounds recorded; **686** companies tracked |
-| Prep packs | **24** built for top roles. **4** held for a human look by the meaning check: 1 real stretch, 3 true lines the check couldn't yet see (fixed in D121) |
+| Job postings tracked | **89,800+** from **600+** company job boards plus investor portfolio boards (11,700+ in New York) |
+| Roles graded by the tier engine | **778**: 91 S · 132 A · 109 B · 321 C · 125 excluded or below the pay floor |
+| Funding signals | **3,814** SEC Form D filings screened and **515** funding rounds recorded; **1,085** companies tracked |
 
-**Accuracy** (2026-11-20, rules as of today): **21 of 24** real postings get the tier I'd give them (88%); on the **12 roles the rules never saw** while being written, **10 of 12** (83%). Of the 3 misses, 2 are the AI misreading a role's shape and 1 is a rule; the report says which, so each miss points at its fix. The labeled roles themselves stay private.
+**Accuracy** (measured 2026-11-20): **21 of 24** real postings get the tier a person gave them (88%); on the **12 roles the rules never saw** while being written, **10 of 12** (83%). Of the 3 misses, 2 are the AI misreading a role's shape and 1 is a rule; the report says which, so each miss points at its fix. The labeled roles themselves stay private.
 
 ## How it works
 
@@ -65,7 +62,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · design decisions: [
 ## Principles
 
 - **Built on career-ops, not a fork.** career-ops stays unmodified, pinned to the exact version the kit is tested on; updating it is a deliberate step with a full test run. The kit uses it through its scripts and file formats, with its data folder pointed at `private/`.
-- **Human in the loop.** Nothing is ever submitted or sent on my behalf. Outreach is drafts only. No LinkedIn scraping or automated sign-in.
+- **Human in the loop.** Nothing is ever submitted or sent on anyone's behalf. Outreach is drafts only. No LinkedIn scraping or automated sign-in.
 - **Private by construction.** Personal data and keys live outside this repo entirely (see [docs/SECURITY.md](docs/SECURITY.md)).
 - **Honest outputs.** Tailored CV lines are checked against the source CV; no invented facts or numbers.
 
@@ -83,7 +80,7 @@ delivery/    weekly email through Apple Mail
 scripts/     daily runner, setup check, launchd install
 evals/       eval runner (labeled roles live in the private folder)
 examples/    made-up facts files for trying the tier engine
-docs/        architecture, decisions (D1–D128), roadmap, security
+docs/        architecture, decisions (D1–D145), roadmap, security
 ```
 
 ## Possible next steps
