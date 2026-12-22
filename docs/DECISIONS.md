@@ -556,7 +556,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 ## D98 — Prep-pack CVs follow the candidate's recruiter review (2026-11-05)
 **Context:** The candidate ran the first three packs past an "expert recruiter" review (scores 63–74) and turned its suggestions into a rules file, kept privately as `private/config/tailoring-rules.md`. cv.md stays the only source of facts.
 **Decision (the candidate's calls):**
-- **Locked lines** (`private/config/cv-rules.json`): every CV includes the client-hire line, at least one Amazon Leo line, the partnerships line and the Copilot agent. They may still be reworded under the same checks; code blocks a pack that leaves one out.
+- **Locked lines** (`private/config/cv-rules.json`): every CV includes the client-hire line, at least one Amazon Leo line, the partnerships line and the AI agent line. They may still be reworded under the same checks; code blocks a pack that leaves one out.
 - **Headline = the posting's title**, set by code, with location and work-model tags removed.
 - **Role types and allowed rewordings** (sections 5–6 of the rules file) go into the tailoring instructions; the model names the role type, which sets bullet order and summary emphasis. Code can't check meaning, so the CV map review stays the backstop.
 - **Fit report** (`fit-report.md`, also in Notion): verdict; requirement-by-requirement evidence; rejection risks; questions. Scores: ATS structure measured by career-ops' `verify-ats.mjs`; keyword coverage counted by career-ops' `keyword-match.mjs` (the model picks the posting's 15–25 core terms, code counts them on the CV; career-ops' own skill extractor finds no terms in non-technical postings); recruiter impact labeled as the AI's estimate.
@@ -567,7 +567,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Measured on Lio:** ATS 99/100; keyword coverage 14%. The coverage number is crude (exact phrases: "went live" doesn't count as "go-live"), so it's a list of terms to echo truthfully, not a grade.
 
 ## D99 — Line-specific banned words, starting with Lightning Supply (2026-11-05)
-**Context:** The rule "never claim Lightning Supply made sales" was a global banned word ("sales"), which also blocked "Salesforce" and "your sales team". The 11 raw H&R Block figures on the banned list were redundant with the number checks and risky (e.g. "25%" inside "125%").
+**Context:** The rule "never claim Lightning Supply made sales" was a global banned word ("sales"), which also blocked "Salesforce" and "your sales team". The 11 raw employer figures on the banned list were redundant with the number checks and risky (e.g. "25%" inside "125%").
 **Decision:** The candidate's call. `cv-rules.json` `line_rules`: words that may not describe one cv.md line, on the CV (bullets built from that line) or in a draft sentence that mentions it. Lightning's sales words moved there; the 11 raw figures were removed (the number checks still block them). Lightning's line now ends "wound down by selling the inventory and domain, recouping almost all losses". To watch for a week.
 
 ## D100 — The daily run keeps the Mac awake until it finishes (2026-11-05)
@@ -597,7 +597,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Decision:** The candidate's call. The tailoring may reword each job's description line, checked like bullets (numbers and hedges against that job's cv.md description line; shown in the CV map). Both AI steps must keep what a number counts as cv.md writes it, and a code check flags a number paired with different words ("⚠️ check this number"). It's a flag, not a block, because cv.md sometimes names the counted thing earlier in the sentence.
 
 ## D105 — Placement: limited bank terms only on the jobs or lines they describe (2026-11-05)
-**Decision:** The candidate's call (option A of the meaning-check card). A bank entry may carry `[where: Slalom]`, `[where: line "opening words"]` or `[where: projects]`. Code blocks a pack that uses such a term on another job's line (e.g. "customer-facing" on H&R Block, "trusted advisor" beyond the client-hire line, "RAG" beyond the biotech MVP). A term already in the source line itself is always fine there.
+**Decision:** The candidate's call (option A of the meaning-check card). A bank entry may carry `[where: Slalom]`, `[where: line "opening words"]` or `[where: projects]`. Code blocks a pack that uses such a term on another job's line (e.g. "customer-facing" on an in-house job, "trusted advisor" beyond the client-hire line, "RAG" beyond the biotech MVP). A term already in the source line itself is always fine there.
 
 ## D106 — Meaning check: a second AI read reports, code decides (2026-11-05)
 **Context:** Code checks numbers and words, not meaning. Tailoring rewords lines, so a line can say more than the CV does ("helped" → "managed", a title-like phrase, "10K clients").
@@ -721,7 +721,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Trade-off:** while a tracked role's title is blank, we keep showing its old title, which may be out of date if the company is renaming it. A new untitled role's first-seen date is the day it gets a title, not the day it first appeared.
 
 ## D121 — The meaning check reads your whole CV, not just its bullets (2026-11-17)
-**Context:** The meaning check (D106) had held 4 prep packs. Three were true statements: "I'm based in Brooklyn" (Rillet, Clarion) and "three years at Slalom" (Traversal, Jun 2022 – Sep 2025). Both facts are in cv.md, in the Location line and the job's date line, but the check was only shown the summary, bullets, skills and approved facts. The fourth (Method: an agent "for 10+ director-level stakeholders' analytics team") was a real stretch, correctly held. Clarion is an S-tier role.
+**Context:** The meaning check (D106) had held 4 prep packs. Three were true statements: where the candidate is based (two packs) and how long they spent at an employer (one). Both facts are in cv.md, in the Location line and the job's date line, but the check was only shown the summary, bullets, skills and approved facts. The fourth (Method: an agent "for 10+ director-level stakeholders' analytics team") was a real stretch, correctly held.
 **Options:** (A) show the check the CV's Location line and each job's title, company, place and dates; (B) A plus a "second look": a stronger AI pass on flagged lines that must quote supporting words (checked by code) and can clear the block with a ⚠️ note.
 **Decision:** Gabriel's call: option A.
 - Every line checked against "all sources" (summary, cover letter, outreach) also gets `Location:` and one `Job:` line per job. A tailored CV bullet's source also gets its own job's `Job:` line.
@@ -757,7 +757,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Context:** Making the repo public can't really be undone: public code can be copied and cached.
 **Options:** (A) keep the history: scan every past version of every file for keys and personal data, Gabriel reviews the result, then flip it public; (B) publish a fresh copy with no history.
 **Decision:** Gabriel's call: option A.
-- First scan (2026-11-20, 137 commits): gitleaks found no keys. A personal-data pass (email addresses, phone numbers, employer details, private file names) found only made-up test addresses, H&R Block named without any figures, and his name in the license and the tool's identifier sent to websites. No private file was ever committed.
+- First scan (2026-11-20, 137 commits): gitleaks found no keys. A personal-data pass (email addresses, phone numbers, employer details, private file names) found only made-up test addresses, an employer named without any figures, and his name in the license and the tool's identifier sent to websites. No private file was ever committed.
 - The scan runs again on the final branch before the flip, and Gabriel says go.
 **Why:** the commit history shows how the project was built, which is part of the story.
 **Trade-off:** anything a scan misses in an old version stays public. B is the fallback if a later scan finds something messy.
@@ -786,7 +786,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Trade-off:** someone without Notion or Serper can't run the daily job as is; they can still use the tier engine, extraction and prep packs by hand.
 
 ## D129 — A flow for keeping the CV current (2026-11-21)
-**Context:** When Gabriel tells Claude something new about his job, the CV, the project notes and the approved-facts list all need the same change, and the kit had no standalone resume PDF: only one tailored PDF per pack. The H&R Block agent update (2026-11-21) was done by hand this way and worked.
+**Context:** When Gabriel tells Claude something new about his job, the CV, the project notes and the approved-facts list all need the same change, and the kit had no standalone resume PDF: only one tailored PDF per pack. One such update (2026-11-21) was done by hand this way and worked.
 **Options:** (A) a written checklist Claude follows (`/update-cv`) plus a command that rebuilds a base PDF; (B) a script that edits cv.md automatically from a chat message.
 **Decision:** Gabriel asked for a flow where Claude double-checks before updating; option A is that flow written down.
 - `/update-cv` steps: read the files, ask gap questions in one batch, check for conflicts and forbidden phrases, read back every changed line, write only after a yes (with a backup), then run the setup check, `packs.sh notes` and `packs.sh cv-pdf`.
@@ -818,7 +818,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Trade-off:** one more step in the morning run that can fail; its backup runs after it, so the backup holds the refreshed numbers.
 
 ## D132 — YC's Work at a Startup: search-engine leads, never the site itself (2026-12-08)
-**Context:** Gabriel found a strong role (Closure, Founding Deployment Strategist) on YC's Work at a Startup, which the scan didn't read. A feasibility check (no sign-in): job and company pages are public HTML with full details; the public job list shows only about 30 roles per role type, with no paging and no location filter; the full search runs on Algolia with a short-lived key embedded in the page; robots.txt allows everything. But YC's Terms of Use (all of YC's sites, linked from the Work at a Startup footer) say users will not use "data mining, robots, scraping or similar data gathering or extraction methods". Closure has no Ashby, Greenhouse or Lever board, so looking for YC companies' boards alone would have missed it.
+**Context:** Gabriel found a strong role on YC's Work at a Startup, which the scan didn't read. A feasibility check (no sign-in): job and company pages are public HTML with full details; the public job list shows only about 30 roles per role type, with no paging and no location filter; the full search runs on Algolia with a short-lived key embedded in the page; robots.txt allows everything. But YC's Terms of Use (all of YC's sites, linked from the Work at a Startup footer) say users will not use "data mining, robots, scraping or similar data gathering or extraction methods". That company has no Ashby, Greenhouse or Lever board, so looking for YC companies' boards alone would have missed it.
 **Options:** (A) read Work at a Startup directly every day: full details, but breaks YC's terms, risks a block, and needs the borrowed search key or a crawl to find NYC roles; (B) search-engine leads: add YC's job sites to the weekly Serper discovery and use only Google's title, snippet and link, like the funding news (D72); (C) keep adding roles by hand.
 **Decision:** Gabriel's call: option B. Leads with no readable board go in the morning text and on a Notion row with Status "Lead" and no tier (his pick over the morning text alone).
 - One more site in each discovery search: `site:www.workatastartup.com/jobs OR site:www.ycombinator.com/companies`. The credit cap per run (50) is unchanged, so the rotating titles take a little longer to come round. The saved rotation position counts searches, so the first run after this change may start partway through a title; it evens out within a cycle.
@@ -826,28 +826,28 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 - Board check: up to three likely names (YC's slug, the name run together, hyphenated, without a trailing AI/Labs) on Ashby, Greenhouse and Lever. A board counts only if it lists a role with the same title, so a same-named other company's board isn't added. "Not found" is expected; any other failure is reported and the role is checked again next run (no lead is made on a guess).
 - A role already in the database (same link, or same company and role) is skipped. Leads are stored in a new `leads` table (schema v8), so they don't count in the market numbers.
 - The Notion row's Key is the role's link, so if Gabriel grades a lead by hand with that link it becomes the same row.
-- New `market.sh link-url` gives a role graded from pasted text its real link, in the database and in Notion together (the database change is undone if Notion fails). Used for Closure: `nourl:closure|founding deployment strategist` → https://www.workatastartup.com/jobs/95978.
+- New `market.sh link-url` gives a role graded from pasted text its real link, in the database and in Notion together (the database change is undone if Notion fails).
 **Why:** it's the only option that finds new YC roles while staying within YC's terms, and it reuses the search we already pay for.
 **Trade-off:** weekly, not daily; Google sees only part of the site; a lead isn't graded until Gabriel pastes its description. What would change it: written permission from YC, or an official feed.
 
 ## D133 — Place the bank terms the tailoring left out (2026-12-09)
-**Context:** Sierra's pack scored 99/100 on ATS structure but used only 8 of the 16 keyword-bank terms the posting uses (50%), against a "should be near 100%" target. All 8 were approved and true; the tailoring makes one pass over the whole posting and dropped them, and a [where] parsing bug blocked some placements. Gabriel wants a high match that sounds natural on every pack.
+**Context:** One pack scored 99/100 on ATS structure but used only 8 of the 16 keyword-bank terms the posting uses (50%), against a "should be near 100%" target. All 8 were approved and true; the tailoring makes one pass over the whole posting and dropped them, and a [where] parsing bug blocked some placements. Gabriel wants a high match that sounds natural on every pack.
 **Options:** (A) fix packs by hand when coverage is low; (B) a second, focused AI pass after tailoring that places only the missing bank terms, with the bank line for each; (C) a code-only insertion of the terms (fast, but can't write natural sentences).
 **Decision:** Gabriel's call: B, built into every pack. The pass may only reword a phrase in an existing bullet, context line or summary, at most one term per bullet, keeping every fact, number, singular/plural and source id; it leaves a term out rather than force it or stretch a claim. Its result replaces the first draft and goes through every existing check (line check, [where] placement, fact gate, meaning check). There is no going back to the first draft when it breaks a rule: the pack blocks, as any tailoring would (no fallback, per the hard rules). The first draft and the missing terms are saved in `checks/tailor-first-draft.json` to see what the pass changed.
-- Also fixed: a `[where:]` tag naming a job and then a line read the line as a job, so a term was blocked on the very line the bank allows (blocked Sola's pack).
+- Also fixed: a `[where:]` tag naming a job and then a line read the line as a job, so a term was blocked on the very line the bank allows (it blocked a pack).
 - Also: both prompts now forbid counts the CV doesn't state ("two AI agents"); the fact gate had blocked these repeatedly.
 **Why:** coverage is measured by code against an approved list, so the gap was the tailoring's attention, not missing facts. A focused pass with the bank line beside each term places them where they're true, and the existing checks catch anything stretched.
-**Trade-off:** one more AI call (~$0.10–0.20) on most packs, and one more chance for a pack to block. On the live test, the pass placed terms naturally and refused two that would have changed a fact ("processes" for one process, "playbooks" for one kit). Tailoring itself varies a lot between builds (Sierra's first draft missed 8 terms on one build and 2 on another), so the pass is a safety net, not the main source of coverage.
+**Trade-off:** one more AI call (~$0.10–0.20) on most packs, and one more chance for a pack to block. On the live test, the pass placed terms naturally and refused two that would have changed a fact ("processes" for one process, "playbooks" for one kit). Tailoring itself varies a lot between builds (one role's first draft missed 8 terms on one build and 2 on another), so the pass is a safety net, not the main source of coverage.
 
 ## D134 — "Estimated" a few words before a number still counts as an estimate (2026-12-09)
-**Context:** The line check requires a number the CV always hedges ("~40", "an estimated 40") to stay hedged. It only looked at the word right before the number, so "an estimated efficiency gain of 40 minutes" (for "saving an estimated 40 minutes each") read as a dropped estimate and blocked Valon's pack twice. The meaning was kept.
+**Context:** The line check requires a number the CV always hedges ("~40", "an estimated 40") to stay hedged. It only looked at the word right before the number, so "an estimated efficiency gain of 40 minutes" (for "saving an estimated 40 minutes each") read as a dropped estimate and blocked a pack twice. The meaning was kept.
 **Options:** (A) leave the check and retry or hand-edit such packs; (B) count "estimated" up to 5 words earlier in the same phrase (no comma, period, semicolon, colon or bracket in between); (C) treat any hedge word anywhere in the line as covering every number.
 **Decision:** B (Gabriel asked to fix the check; the window is Claude's call).
 **Why:** it fixes the real case while a dropped estimate is still caught: a clause break or an "estimated" far from the number doesn't count. C would let "~40-person team ... 40 minutes" pass with the minutes unhedged.
 **Trade-off:** only "estimated"/"estimate" gets the wider window; "about", "nearly" and the others must still sit right before the number, since they're common words that can belong to something else.
 
 ## D135 — Strategy & Operations and Chief of Staff get their own role types (2026-12-10)
-**Context:** Gabriel wants a wider net than deployment roles: about 6 new S/A deployment roles arrive a week against a goal of ~3 applications a day, while S&O/BizOps and Chief of Staff add about 6 more. Comparing a deployment, an S&O and a CoS pack showed the S&O and CoS CVs reordered the right evidence but still opened "AI deployment and strategy operator", because the tailoring schema only allowed four deployment role types and the summary rule applied to every CV.
+**Context:** Gabriel wants a wider net than deployment roles: S&O/BizOps and Chief of Staff roles add about as many S/A roles a week as deployment does. Comparing a deployment, an S&O and a CoS pack showed the S&O and CoS CVs reordered the right evidence but still opened "AI deployment and strategy operator", because the tailoring schema only allowed four deployment role types and the summary rule applied to every CV.
 **Options:** (A) leave it to the model within the four deployment types; (B) add `strategy_operations` and `chief_of_staff` role types, each with its own lead evidence and summary opening in the candidate's tailoring rules; (C) one neutral summary opening for every role.
 **Decision:** B (Gabriel, 2026-12-10).
 **Why:** applications should be closely aligned to each role, and the first line a recruiter reads should match the job. Same facts, different framing; the summary still never presents the target title as a job held.
@@ -868,7 +868,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Trade-off:** a company dropped from the sitemap by mistake isn't checked until it reappears. The saved row is kept, so it is checked again if it comes back.
 
 ## D138 — Cover letter as an editable Word file in every pack (2026-12-10)
-**Context:** Some application forms (Pallet's, for one) want the cover letter as an uploaded file. Packs only had `cover-letter.md`, so Gabriel would have had to make a document by hand each time. He asked for a .docx he can edit and upload.
+**Context:** Some application forms want the cover letter as an uploaded file. Packs only had `cover-letter.md`, so Gabriel would have had to make a document by hand each time. He asked for a .docx he can edit and upload.
 **Options:** (A) write the .docx in the kit with Node's built-in zlib (a .docx is a zip of a few XML files); (B) add an npm package such as `docx`; (C) convert with pandoc or macOS `textutil`.
 **Decision:** A (Claude, within Gabriel's request).
 **Why:** no new dependency (the kit has none), works on any machine with Node, same input gives the same file. B adds the kit's first dependency for ~100 lines of code; C depends on tools not every machine has.
@@ -882,7 +882,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 **Trade-off:** a board whose server cuts every download would be reported as unreachable rather than broken, until the days-in-a-row limit makes it a real problem.
 
 ## D140 — The CV header drops hiring notes about level (2026-12-14)
-**Context:** monday.com titles a role "Forward Deployed Consultant (Open to Senior Level)". The headline mirrors the posting title, so the note landed under Gabriel's name, which reads as a label he gave himself.
+**Context:** Some postings put a hiring note in the title, like "Forward Deployed Consultant (Open to Senior Level)". The headline mirrors the posting title, so the note landed under Gabriel's name, which reads as a label he gave himself.
 **Decision:** `headlineFromTitle` drops a bracketed note, or a trailing note after a dash, that names a level or says "open to" ("Senior / Staff", "All Levels", "Open to Mid or Senior"). A level word in the title itself stays. Gabriel's rule: never put such a note in the header.
 **Trade-off:** a real bracketed part of a title that names a level would be dropped too; none seen so far.
 
@@ -897,7 +897,7 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 
 ## D142 — Track application outcomes and keep networking moving (2026-12-18)
 
-**Context:** 21 roles were marked Applied with no apply date and no record of how each ended. "Passed" meant both "I passed" and "they passed on me", so nothing could be learned from rejections. The Notion Outreach database already had 15 drafted contacts from Nov 11; none had a last-touch date. Drafts weren't the bottleneck; sending and following up were.
+**Context:** Roles were marked Applied with no apply date and no record of how each ended. "Passed" meant both "I passed" and "they passed on me", so nothing could be learned from rejections. The Notion Outreach database already had drafted contacts, none with a last-touch date. Drafts weren't the bottleneck; sending and following up were.
 **Options:** (A) track by hand in Notion only; (B) a daily kit step that fills dates and outcomes, creates "find a person" rows per application and lists what's due in the morning text; (C) B plus finding people automatically.
 **Decision:** B, Gabriel's call ("I like the plan … make the changes"). C is ruled out by the standing rule against LinkedIn scraping: the kit writes LinkedIn search strings for him to paste.
 - Job Postings: **Applied on** (date), **Outcome** (No reply / Auto-reject / After recruiter screen / After hiring manager / After take-home / Final round / Offer), **Referral** (checkbox), and a **Rejected** status. The kit fills Applied on and "No reply" only when empty; everything else is his.
@@ -918,7 +918,16 @@ Plain text (Mail's support for formatted email from scripts is unreliable). `dai
 
 ## D144 — A switch for outreach rows from applications (2026-12-20)
 
-**Context:** D142 adds two "Find person" rows for every new application. Gabriel is moving to company-first outreach (a chosen list of companies, messages prepared ahead and sent in a batch), and a day of nine applications would add 18 rows competing with that list.
+**Context:** D142 adds two "Find person" rows for every new application. Gabriel is moving to company-first outreach (a chosen list of companies, messages prepared ahead and sent in a batch), and rows from applications would compete with that list.
 **Options:** (A) an on/off setting; (B) remove the feature; (C) keep the rows and ignore them.
 **Decision:** A. Gabriel chose to focus on one outreach track; the setting keeps the default behavior for anyone else using the kit and lets him turn it back on.
 **Trade-off:** while it's off, applying creates no reminder to contact someone there. Turned back on, applications from the last 14 days get their rows (D142's window).
+
+## D145 — Networking search terms come from private settings (2026-12-22)
+
+**Context:** The outreach step suggests LinkedIn searches for people who share a background with the candidate. That list of schools and employers was written in the code, so it was one person's data in a shared repo and wrong for anyone else.
+**Options:** (A) a list in `private/config/notion.json`, next to the other outreach settings; (B) read schools and employers from the CV; (C) drop the suggestion.
+**Decision:** A. B would guess which jobs and schools are useful to search for; C loses the likeliest way in.
+**How it works:** `outreach_warm_paths` is a list of names. It is required while "Find person" rows are on (D144), and a missing list stops the step with a message saying what to add; an empty list means no such searches.
+**Also:** the README now describes the kit rather than one search, without the demo GIF, and examples in prompts and tests are made up.
+**Trade-off:** one more setting to fill in during setup.

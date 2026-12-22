@@ -305,7 +305,7 @@ test('weekly email: only on its day, sent with what the week found; a send failu
 // --- Phase 8: prep packs in the daily texts (D85, D89) --------------------------------
 const PACKS_OUT = `Prep packs: 3 waiting · 0 built today (cap 3) · 0 in the last 7 days (cap 5) · building 2
 📦 Prep pack ready: Pace — Deployment Strategist · /x/private/output/packs/2026-11-05-pace-deployment-strategist
-🚫 Prep pack BLOCKED: Sierra — AI Strategist: CV line check: summary: "12" is not in the source line
+🚫 Prep pack BLOCKED: Acme — AI Strategist: CV line check: summary: "12" is not in the source line
 Prep packs done: 1 ready · 1 blocked · 0 failed · 1 queued
 `;
 
@@ -326,17 +326,17 @@ test('packs: the morning summary lists ready packs and the queue; the midday run
 });
 
 test('packs: a blocked pack is a 🚫 line, not a failure; a pack that failed to build is real (D112)', async () => {
-  const blockedOut = `${PACKS_OUT}packs: 1 prep pack(s) need a look:\n  BLOCKED Sierra — AI Strategist: CV line check\n`;
+  const blockedOut = `${PACKS_OUT}packs: 1 prep pack(s) need a look:\n  BLOCKED Acme — AI Strategist: CV line check\n`;
   const sent = [];
   const r = await runDaily({ date: '2026-11-05', steps: [{ name: 'packs', go: async () => ({ ok: false, out: blockedOut }) }], log: () => {}, notify: async (t) => { sent.push(t); }, logPath: 'L' });
   assert.equal(r.problems.length, 0);
-  assert.match(sent[0], /^✅[\s\S]*🚫 1 prep pack held back by the fact check \(your call; details on the role's Notion page\): Sierra — AI Strategist/);
+  assert.match(sent[0], /^✅[\s\S]*🚫 1 prep pack held back by the fact check \(your call; details on the role's Notion page\): Acme — AI Strategist/);
   const midday = [];
   await runDaily({ date: '2026-11-05', steps: [{ name: 'packs', go: async () => ({ ok: false, out: blockedOut }) }], log: () => {}, notify: async (t) => { midday.push(t); }, logPath: 'L', midday: true });
-  assert.ok(midday.some((t) => t.startsWith('🚫 Prep pack held back: Sierra — AI Strategist\nThe fact check found something your CV doesn\'t back up: CV line check')));
+  assert.ok(midday.some((t) => t.startsWith('🚫 Prep pack held back: Acme — AI Strategist\nThe fact check found something your CV doesn\'t back up: CV line check')));
   assert.ok(!midday.some((t) => /RUN FAILED/.test(t)));
   const failed = [];
-  await runDaily({ date: '2026-11-05', steps: [{ name: 'packs', go: async () => ({ ok: false, out: 'packs: 2 prep pack(s) need a look:\n  BLOCKED Sierra — AI Strategist: CV line check\n  FAILED Pace — Deployment Strategist: fetch failed\n' }) }], log: () => {}, notify: async (t) => { failed.push(t); }, logPath: 'L' });
+  await runDaily({ date: '2026-11-05', steps: [{ name: 'packs', go: async () => ({ ok: false, out: 'packs: 2 prep pack(s) need a look:\n  BLOCKED Acme — AI Strategist: CV line check\n  FAILED Pace — Deployment Strategist: fetch failed\n' }) }], log: () => {}, notify: async (t) => { failed.push(t); }, logPath: 'L' });
   // A failed pack stays failed until you requeue it, so it doesn't fix itself: real.
   assert.match(failed[0], /RUN FAILED[\s\S]*❌ packs: packs: 2 prep pack\(s\) need a look:\n  FAILED Pace — Deployment Strategist: fetch failed/);
   assert.match(failed[0], /Not problems \(no action needed for these\):\n🚫 1 prep pack held back/);
@@ -571,9 +571,9 @@ test('successSummary (D141): YC results with an unreadable title get their own �
 test('monthName', () => { assert.equal(monthName('2026-11'), 'November 2026'); assert.equal(monthName('2027-01'), 'January 2027'); });
 
 test('successSummary (D132): new YC leads get a 🔎 line, three named', () => {
-  const scan = `${SCAN_OUT}YC leads to open by hand (no job board we read): Closure — Founding Deployment Strategist · A — x · B — y · C — z\n`;
+  const scan = `${SCAN_OUT}YC leads to open by hand (no job board we read): Fernhill — Founding Deployment Strategist · A — x · B — y · C — z\n`;
   assert.equal(runFacts({ scan }).ycLeads.length, 4);
-  assert.match(successSummary('2026-11-03', { scan, 'tier-new': TIER_OUT }), /🔎 4 YC leads to open by hand \(Notion, Status "Lead"\): Closure — Founding Deployment Strategist; A — x; B — y, \+1 more/);
+  assert.match(successSummary('2026-11-03', { scan, 'tier-new': TIER_OUT }), /🔎 4 YC leads to open by hand \(Notion, Status "Lead"\): Fernhill — Founding Deployment Strategist; A — x; B — y, \+1 more/);
   assert.doesNotMatch(successSummary('2026-11-03', { scan: SCAN_OUT, 'tier-new': TIER_OUT }), /YC lead/);
 });
 

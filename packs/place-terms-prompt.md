@@ -26,5 +26,5 @@ You revise one tailored CV so it uses a few approved terms it left out. You answ
 
 ## Rules
 - Use only cv_source. Nothing from the posting becomes a claim about the candidate.
-- Never write a count cv_source doesn't state ("two AI agents", "three projects"): name the things instead ("an AI agent on H&R Block's Copilot and an AI job-search agent"). Every number on the CV must already be in a cv_source line.
+- Never write a count cv_source doesn't state ("two AI agents", "three projects"): name the things instead ("an internal AI agent and an AI job-search agent"). Every number on the CV must already be in a cv_source line.
 - Plain verbs. Avoid "spearheaded", "orchestrated", "championed", "pioneered", "architected", "leverage", "seamlessly", "pivotal".

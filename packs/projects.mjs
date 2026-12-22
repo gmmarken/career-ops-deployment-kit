@@ -63,7 +63,7 @@ export function addMissingSections(path, lines, notes) {
     '# The projects behind my CV lines',
     '',
     'Private: never copied into the repo or Notion. One section per cv.md line, so every prep pack can show',
-    'which project each bullet comes from (cv-map.md in the pack). Keep H&R Block details at the level cv.md',
+    'which project each bullet comes from (cv-map.md in the pack). Keep employer details at the level cv.md',
     'already uses: no internal system names, client names or non-public numbers.',
   ].join('\n');
   const sections = missing.map((l) => [
