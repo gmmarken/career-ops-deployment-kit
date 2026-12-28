@@ -51,7 +51,7 @@ Short records of meaningful design choices: context, decision, why, trade-off.
 **Trade-off:** The master file is longer than either resume.
 
 ## D9 — Every resume fact confirmed once, with a rounding rule for employer metrics (2026-10-30)
-**Context:** The resumes were AI-drafted from conversations, which is where inflated or unsourced numbers hide. Some metrics from my current employer shouldn't appear at full precision.
+**Context:** The resumes were AI-drafted from conversations, which is where inflated or unsourced numbers hide. Some work metrics shouldn't appear at full precision.
 **Options:** (A) keep numbers as written; (B) generalize all employer specifics; (C) tag each item keep / generalize / cut.
 **Decision:** C, with a fixed rule: dollar amounts and counts are rounded to a clean figure ("+" or "nearly"), percentages are rounded up to the next 5 with "~", and small decimals become "over X". Internal program names and sensitive work are generalized.
 **Why:** One explicit rule applies the same way every time and is easy to defend. The review also caught a percentage with no measurement behind it, which was cut.
